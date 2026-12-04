@@ -1,8 +1,9 @@
 "use client"
 
-import { Briefcase, Clock, Edit, MapPin, Share2, Users } from "lucide-react"
+import { Briefcase, Clock, MapPin, Share2, Users } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/hooks/use-toast"
 import type { Job } from "@/lib/mock-data"
 
 interface JobDetailsProps {
@@ -10,18 +11,25 @@ interface JobDetailsProps {
 }
 
 export function JobDetails({ job }: JobDetailsProps) {
+  const { toast } = useToast()
+
+  const copyPublicLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/jobs/${job.id}`)
+      toast({ title: "Link copied", description: "Public job link copied to clipboard." })
+    } catch {
+      toast({ title: "Could not copy link", variant: "destructive" })
+    }
+  }
+
   return (
     <div className="container max-w-4xl mx-auto px-4 py-8">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-semibold text-foreground">Job Details</h2>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={copyPublicLink}>
             <Share2 className="mr-2 h-4 w-4" />
             Share
-          </Button>
-          <Button size="sm">
-            <Edit className="mr-2 h-4 w-4" />
-            Edit Job
           </Button>
         </div>
       </div>

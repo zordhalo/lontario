@@ -12,7 +12,6 @@ import {
   Globe,
   Linkedin,
   Loader2,
-  Mail,
   Trash2,
   X,
 } from "lucide-react"
@@ -643,10 +642,6 @@ export function CandidatePanel({
           {hasScheduledInterview ? 'Reschedule Interview' : 'Schedule Interview'}
         </Button>
         <div className="flex gap-2">
-          <Button variant="outline" className="flex-1 bg-transparent">
-            <Mail className="mr-2 h-4 w-4" />
-            Message
-          </Button>
           <Button 
             variant="outline" 
             className="flex-1 text-destructive hover:text-destructive hover:bg-destructive/10 bg-transparent"

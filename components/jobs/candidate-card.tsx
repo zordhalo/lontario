@@ -198,9 +198,7 @@ export function CandidateCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>View Profile</DropdownMenuItem>
-              <DropdownMenuItem>Send Message</DropdownMenuItem>
-              <DropdownMenuItem>Download Resume</DropdownMenuItem>
+              <DropdownMenuItem onClick={onClick}>View Profile</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

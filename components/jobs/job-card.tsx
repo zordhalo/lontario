@@ -267,6 +267,15 @@ function JobActions({ job }: { job: Job }) {
 
   const isArchived = job.isArchived
 
+  const handleShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/jobs/${job.id}`)
+      toast({ title: "Link copied", description: "Public job link copied to clipboard." })
+    } catch {
+      toast({ title: "Could not copy link", variant: "destructive" })
+    }
+  }
+
   const handleArchive = async () => {
     try {
       await archiveJob.mutateAsync(job.id)
@@ -316,7 +325,7 @@ function JobActions({ job }: { job: Job }) {
               Edit Job
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem>
+          <DropdownMenuItem onClick={handleShareLink}>
             <ExternalLink className="mr-2 h-4 w-4" />
             Share Link
           </DropdownMenuItem>
