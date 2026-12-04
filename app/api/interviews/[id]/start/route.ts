@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { StartInterviewResponse } from "@/types";
 
+// Candidates are unauthenticated: never send rubrics or AI scores.
+// Their own saved answer and time spent are included so they can resume.
+const PUBLIC_QUESTION_COLUMNS =
+  "id, question_text, question_context, category, difficulty, question_order, estimated_time_minutes, candidate_answer, time_spent_seconds";
+
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
@@ -49,7 +54,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         jobs:job_id (
           id,
           title,
-          company_name:created_by,
           level
         )
       `
@@ -122,7 +126,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       // Allow resuming - fetch questions and return
       const { data: questions } = await supabase
         .from("interview_questions")
-        .select("*")
+        .select(PUBLIC_QUESTION_COLUMNS)
         .eq("interview_id", interviewId)
         .order("question_order", { ascending: true });
 
@@ -186,7 +190,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Fetch interview questions
     const { data: questions, error: questionsError } = await supabase
       .from("interview_questions")
-      .select("*")
+      .select(PUBLIC_QUESTION_COLUMNS)
       .eq("interview_id", interviewId)
       .order("question_order", { ascending: true });
 

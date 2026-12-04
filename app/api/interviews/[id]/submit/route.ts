@@ -16,14 +16,21 @@ interface RouteParams {
 // Schema for single answer submission
 const SubmitAnswerSchema = z.object({
   question_id: z.string().uuid(),
-  answer: z.string().min(1, "Answer cannot be empty"),
+  answer: z.string().min(1, "Answer cannot be empty").max(5000),
   time_spent_seconds: z.number().min(0),
 });
 
 // Schema for full interview submission
 const SubmitInterviewSchema = z.object({
   token: z.string(),
-  answers: z.array(SubmitAnswerSchema).min(1),
+  answers: z
+    .array(SubmitAnswerSchema)
+    .min(1)
+    .max(20)
+    .refine(
+      (a) => new Set(a.map((x) => x.question_id)).size === a.length,
+      "Duplicate question_id in answers"
+    ),
 });
 
 /**
@@ -163,6 +170,37 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     // Create a map of questions for quick lookup
     const questionMap = new Map(questions.map((q) => [q.id, q]));
+
+    // Reject submissions that answer no known question (would average to NaN).
+    if (!answers.some((a) => questionMap.has(a.question_id))) {
+      return NextResponse.json(
+        {
+          error: "No answers match this interview's questions",
+          code: "VALIDATION_ERROR",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Claim the interview atomically before spending AI budget, so concurrent
+    // or repeated submissions cannot each trigger an evaluation.
+    const { data: claimed } = await supabase
+      .from("ai_interviews")
+      .update({ status: "completed" })
+      .eq("id", interviewId)
+      .in("status", ["in_progress", "scheduled", "ready"])
+      .select("id")
+      .maybeSingle();
+
+    if (!claimed) {
+      return NextResponse.json(
+        {
+          error: "Interview is already being submitted or completed",
+          code: "ALREADY_COMPLETED",
+        },
+        { status: 409 }
+      );
+    }
 
     // Build job context for AI evaluation
     const jobContext = `${interview.jobs?.title || "Role"} (${interview.jobs?.level || ""}): ${interview.jobs?.description?.slice(0, 500) || ""}`;
