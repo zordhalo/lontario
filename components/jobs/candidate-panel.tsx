@@ -347,13 +347,17 @@ export function CandidatePanel({
                   {/* Score and Recommendation */}
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Interview Score</span>
-                    <span className={cn(
-                      "text-lg font-semibold",
-                      (interview.overall_score ?? 0) >= 70 ? "text-success" :
-                      (interview.overall_score ?? 0) >= 50 ? "text-warning" : "text-destructive"
-                    )}>
-                      {interview.overall_score ?? 0}%
-                    </span>
+                    {interview.overall_score === null || interview.overall_score === undefined ? (
+                      <span className="text-sm text-muted-foreground">Not scored</span>
+                    ) : (
+                      <span className={cn(
+                        "text-lg font-semibold",
+                        interview.overall_score >= 70 ? "text-success" :
+                        interview.overall_score >= 50 ? "text-warning" : "text-destructive"
+                      )}>
+                        {interview.overall_score}%
+                      </span>
+                    )}
                   </div>
                   {interview.recommendation && (
                     <div className="flex items-center justify-between">
@@ -572,7 +576,9 @@ export function CandidatePanel({
                       AI Interview Completed
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Scored {interview.overall_score}% • {interview.recommendation?.replace("_", " ")}
+                      {interview.overall_score === null || interview.overall_score === undefined
+                        ? "Not scored"
+                        : `Scored ${interview.overall_score}%${interview.recommendation ? ` • ${interview.recommendation.replace("_", " ")}` : ""}`}
                     </p>
                     <p className="text-xs text-muted-foreground" title={formatFullDate(interview.completed_at)}>
                       {formatTimeAgo(interview.completed_at)}

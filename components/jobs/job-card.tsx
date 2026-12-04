@@ -5,7 +5,6 @@ import Link from "next/link"
 import {
   Archive,
   ArchiveRestore,
-  Edit,
   ExternalLink,
   MapPin,
   MoreHorizontal,
@@ -123,7 +122,7 @@ export function JobCard({ job, variant = "grid" }: JobCardProps) {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-3 mb-1">
                 <Link
-                  href={`/jobs/${job.id}`}
+                  href={`/dashboard/jobs/${job.id}`}
                   className="text-lg font-medium text-foreground hover:text-primary transition-colors truncate"
                 >
                   {job.title}
@@ -159,7 +158,7 @@ export function JobCard({ job, variant = "grid" }: JobCardProps) {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Link href={`/jobs/${job.id}`}>
+              <Link href={`/dashboard/jobs/${job.id}`}>
                 <Button variant="outline" size="sm">
                   View
                 </Button>
@@ -185,7 +184,7 @@ export function JobCard({ job, variant = "grid" }: JobCardProps) {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Link
-                    href={`/jobs/${job.id}`}
+                    href={`/dashboard/jobs/${job.id}`}
                     className="text-lg font-medium text-foreground hover:text-primary transition-colors line-clamp-1 block"
                   >
                     {job.title}
@@ -246,7 +245,7 @@ export function JobCard({ job, variant = "grid" }: JobCardProps) {
         )}
 
         <div className="flex items-center gap-2 pt-2 border-t border-border">
-          <Link href={`/jobs/${job.id}`} className="flex-1">
+          <Link href={`/dashboard/jobs/${job.id}`} className="flex-1">
             <Button variant="outline" size="sm" className="w-full bg-transparent hover:bg-primary/5 hover:border-primary/30">
               View Candidates
             </Button>
@@ -319,12 +318,6 @@ function JobActions({ job }: { job: Job }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
-            <Link href={`/jobs/${job.id}`}>
-              <Edit className="mr-2 h-4 w-4" />
-              Edit Job
-            </Link>
-          </DropdownMenuItem>
           <DropdownMenuItem onClick={handleShareLink}>
             <ExternalLink className="mr-2 h-4 w-4" />
             Share Link
