@@ -12,6 +12,9 @@ import type {
 // Each submission makes one AI call per answer (up to 20).
 export const maxDuration = 60;
 
+// Answers evaluated concurrently per batch.
+const EVALUATION_BATCH_SIZE = 5;
+
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
@@ -238,13 +241,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       feedback: string;
     }> = [];
 
-    for (const answer of answers) {
-      const question = questionMap.get(answer.question_id);
-      if (!question) {
-        console.warn(`Question not found: ${answer.question_id}`);
-        continue;
-      }
-
+    // Evaluate one answer and save it. Returns false if the save failed.
+    const processAnswer = async (
+      answer: (typeof answers)[number],
+      question: NonNullable<ReturnType<typeof questionMap.get>>
+    ): Promise<boolean> => {
       let evaluation: {
         score: number | null;
         feedback: string;
@@ -296,6 +297,27 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
       if (saveError) {
         console.error("Failed to save evaluated answer:", saveError);
+        return false;
+      }
+      return true;
+    };
+
+    const known = answers.flatMap((answer) => {
+      const question = questionMap.get(answer.question_id);
+      if (!question) {
+        console.warn(`Question not found: ${answer.question_id}`);
+        return [];
+      }
+      return [{ answer, question }];
+    });
+
+    // Evaluate in concurrent batches to keep total time well under maxDuration.
+    for (let i = 0; i < known.length; i += EVALUATION_BATCH_SIZE) {
+      const batch = known.slice(i, i + EVALUATION_BATCH_SIZE);
+      const saved = await Promise.all(
+        batch.map(({ answer, question }) => processAnswer(answer, question))
+      );
+      if (saved.includes(false)) {
         await releaseClaim();
         return NextResponse.json(
           { error: "Failed to save interview results", code: "DATABASE_ERROR" },
