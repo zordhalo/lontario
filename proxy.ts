@@ -19,7 +19,6 @@
  *       /verify-email              auth pages
  *     /auth/*                      Supabase auth callbacks
  *     /interview/[token]           candidate interview flow (token-gated)
- *     /sentry-example-page         (to be removed; allow for now)
  *
  *   Recruiter-only pages (require Supabase session):
  *     /dashboard, /dashboard/*
@@ -29,15 +28,12 @@
  *     /settings, /profile
  *
  *   Public APIs (no recruiter session check; rate-limited):
- *     /api/public/*, /api/waitlist, /api/auth/*, /api/cron/*
+ *     /api/public/*, /api/waitlist, /api/auth/*, /api/cron/*, and the
+ *     token-gated /api/interviews/<token>/{start,submit} (see lib/security/public-api.ts)
  *
  *   All other /api/* requires a recruiter session via getUser().
  *
  * Rate limiting runs before auth on API routes to reject abusive traffic cheaply.
- *
- * TODO(w2-env-hardening): switch to `import { env } from "@/lib/env"` once that
- * module lands. For now we read process.env directly so this file can ship
- * independently.
  *
  * @module proxy
  */
@@ -46,6 +42,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getTierForPath, getRateLimiter } from "@/lib/rate-limit";
 import { applySecurityHeaders } from "@/lib/security/headers";
+import { isPublicApi } from "@/lib/security/public-api";
 import { getCorsHeaders, handleCorsPreflightIfNeeded } from "@/lib/security/cors";
 
 // ============================================================
@@ -69,7 +66,6 @@ const PUBLIC_PAGE_PREFIXES = [
   "/verify-email",
   "/auth", // /auth/callback, /auth/confirm, etc.
   "/interview", // candidate token flow — NOT /interviews
-  "/sentry-example-page",
 ] as const;
 
 /**
@@ -108,23 +104,6 @@ function isPublicPage(pathname: string): boolean {
 
 function isAuthPage(pathname: string): boolean {
   return AUTH_REDIRECT_PAGES.some((p) => startsWithPrefix(pathname, p));
-}
-
-// ============================================================
-// API route classification
-// ============================================================
-
-const PUBLIC_API_PREFIXES = [
-  "/api/public",
-  "/api/waitlist",
-  "/api/auth",
-  "/api/cron", // has its own secret check inside the handler
-] as const;
-
-function isPublicApi(pathname: string): boolean {
-  return PUBLIC_API_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`)
-  );
 }
 
 // ============================================================
