@@ -4,10 +4,7 @@
  * Tests job CRUD operations through the API layer.
  */
 
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { http, HttpResponse } from 'msw';
-import { server } from '@/tests/mocks/server';
-import { mockJobs } from '@/tests/mocks/handlers';
+import { describe, it, expect } from 'vitest';
 
 // Mock fetch for API calls
 const baseUrl = 'http://localhost:3000/api';
