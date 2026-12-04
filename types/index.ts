@@ -1089,6 +1089,8 @@ export interface ScheduleInterviewResponse {
   interview_link: string;
   /** Number of questions generated/used */
   questions_generated: number;
+  /** Always false for now: invite emails are not sent; share `interview_link` manually */
+  invite_sent: boolean;
 }
 
 /**

@@ -191,16 +191,12 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         is_internal: false,
       });
 
-      // TODO: Send reschedule notification email
-      if (send_notification) {
-        console.log(
-          `[TODO] Send reschedule email to ${currentInterview.candidates?.email}`
-        );
-      }
+      // Reschedule notification emails are not sent; `notification_sent` says so.
 
       return NextResponse.json({
         interview: updatedInterview,
         message: "Interview rescheduled successfully",
+        notification_sent: false,
       });
     }
 
@@ -324,16 +320,12 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       is_internal: false,
     });
 
-    // TODO: Send cancellation notification email
-    if (sendNotification) {
-      console.log(
-        `[TODO] Send cancellation email to ${currentInterview.candidates?.email}`
-      );
-    }
+    // Cancellation notification emails are not sent; `notification_sent` says so.
 
     return NextResponse.json({
       interview: cancelledInterview,
       message: "Interview cancelled successfully",
+      notification_sent: false,
     });
   } catch (error) {
     const authResp = authErrorResponse(error);
