@@ -61,8 +61,9 @@ export default withSentryConfig(nextConfig, {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 
-  org: "advance-labs-bq",
-  project: "javascript-nextjs",
+  // Set SENTRY_ORG / SENTRY_PROJECT (plus SENTRY_AUTH_TOKEN) to upload source maps.
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
 
   // Only print logs for uploading source maps in CI
   silent: !process.env.CI,

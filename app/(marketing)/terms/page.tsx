@@ -73,12 +73,12 @@ export default function TermsPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">Contact</h2>
             <p className="mt-3">
-              Questions, complaints, or notices:{" "}
+              Questions, complaints, or notices: open an issue on{" "}
               <a
-                href="mailto:brian@creatin.ca"
+                href="https://github.com/zordhalo/lontario/issues"
                 className="text-accent hover:text-accent/80 underline underline-offset-4"
               >
-                brian@creatin.ca
+                the GitHub repository
               </a>
               .
             </p>

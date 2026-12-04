@@ -164,13 +164,3 @@ export const API_ENDPOINTS = {
     scrapeProfile: "/api/ai/scrape-profile",
   },
 } as const;
-
-// ============================================================
-// ENVIRONMENT FLAGS
-// ============================================================
-
-/**
- * Demo mode flag - true when Supabase is not configured
- * Used to show mock data and disable database operations
- */
-export const IS_DEMO_MODE = !process.env.NEXT_PUBLIC_SUPABASE_URL;

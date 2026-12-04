@@ -25,12 +25,12 @@ export default function PrivacyPage() {
         <div className="mt-8 space-y-6 text-base text-foreground/90 leading-relaxed">
           <p>
             Lontario is a small operation run by one person. This page explains, in plain English,
-            what we collect about you and what we do with it. If anything here is unclear, email{" "}
+            what we collect about you and what we do with it. If anything here is unclear, open an issue on{" "}
             <a
-              href="mailto:brian@creatin.ca"
+              href="https://github.com/zordhalo/lontario/issues"
               className="text-accent hover:text-accent/80 underline underline-offset-4"
             >
-              brian@creatin.ca
+              the GitHub repository
             </a>{" "}
             and we&apos;ll sort it out.
           </p>
@@ -79,14 +79,14 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">Deletion and questions</h2>
             <p className="mt-3">
-              Email{" "}
+              Open an issue on{" "}
               <a
-                href="mailto:brian@creatin.ca"
+                href="https://github.com/zordhalo/lontario/issues"
                 className="text-accent hover:text-accent/80 underline underline-offset-4"
               >
-                brian@creatin.ca
+                the GitHub repository
               </a>{" "}
-              from the address you signed up with and we&apos;ll remove your information within a
+              and tell us which address you used (do not post personal details publicly; ask for a private channel) and we&apos;ll remove your information within a
               few business days.
             </p>
           </section>
