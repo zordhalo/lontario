@@ -3,7 +3,6 @@ import { generateInterviewQuestions } from "@/lib/ai/openai";
 import {
   JobDescription,
   CandidateProfile,
-  GeneratedQuestion,
 } from "@/types";
 import { authErrorResponse, requireRecruiter } from "@/lib/supabase/auth-helpers";
 

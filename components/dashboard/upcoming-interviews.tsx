@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link"
-import { format, formatDistanceToNow, isToday, isTomorrow } from "date-fns";
+import { format, isToday, isTomorrow } from "date-fns";
 import {
   Calendar,
   Clock,
   ExternalLink,
-  Loader2,
   MoreHorizontal,
   User,
 } from "lucide-react";

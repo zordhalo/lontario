@@ -8,7 +8,6 @@ import {
   JobDescription,
   CandidateProfile,
   GeneratedQuestion,
-  PregeneratedQuestions,
 } from "@/types";
 
 /**

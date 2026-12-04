@@ -2,13 +2,13 @@
 
 import { useState, useMemo } from "react"
 import Link from "next/link"
-import { Grid3X3, List, Plus, Search, Loader2 } from "lucide-react"
+import { Grid3X3, List, Plus, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { JobFilters } from "@/components/jobs/job-filters"
 import { JobCard } from "@/components/jobs/job-card"
 import { useJobs } from "@/hooks/use-jobs"
-import { normalizeJob, type Job } from "@/lib/mock-data"
+import { normalizeJob } from "@/lib/mock-data"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function JobsPage() {
