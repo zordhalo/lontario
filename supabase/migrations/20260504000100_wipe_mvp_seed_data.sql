@@ -2,17 +2,15 @@
 -- Date: 2026-05-04
 -- Description: Removes all rows associated with the MVP_USER_ID placeholder
 --              ('00000000-0000-0000-0000-000000000000') before restoring FKs and
---              real auth flows in 20260504_002_base_schema_assertions.sql and the
+--              real auth flows in 20260504000200_base_schema_assertions.sql and the
 --              upcoming RLS hardening migration.
 --
--- Addresses:
---   - "profiles.id FK to auth.users is dropped — orphan profiles"
---     prerequisite: must delete the placeholder profile before re-adding the FK to auth.users.
---   - "MVP_USER_ID placeholder bypasses auth"
---     prerequisite: removes the data the bypass code wrote so auth-bound code can take over.
+-- Why: the placeholder profile must be deleted before the FK from profiles.id to
+-- auth.users can be re-added, and the rows the placeholder-user bypass wrote must
+-- go so real auth-bound code can take over.
 --
--- The user has confirmed all MVP_USER_ID data is wipeable (single-recruiter MVP, no
--- production data of value). Deletions are ordered child-first to avoid FK violations
+-- All MVP_USER_ID data is disposable (single-recruiter MVP, no production data of
+-- value). Deletions are ordered child-first to avoid FK violations
 -- where FKs exist (pregenerated_questions.candidate_id, ai_interviews.candidate_id, etc.).
 -- Tables that may not exist (notifications, candidate_comments) are guarded with
 -- to_regclass checks.

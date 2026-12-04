@@ -6,23 +6,14 @@
 --              (no CREATE TABLE here); every statement is idempotent so a
 --              second run is a no-op.
 --
--- Gaps closed by this migration:
---   "profiles.id FK to auth.users is dropped"  -> restored below
---   "jobs.created_by FK / NOT NULL dropped"    -> restored (+ NOT NULL)
---   "Missing index on candidates.job_id"          -> idx_candidates_job_id
---   "No UNIQUE(candidates.job_id, lower(email))"  -> unique partial index
---   "Missing index on jobs.status"                -> idx_jobs_status
---   "Missing indexes on candidate_activities"     -> idx_activities_*
---   "No FK on ai_interviews.reviewed_by"          -> FK added
---   "No NOT NULL on critical user-supplied fields"-> SET NOT NULL block
---   "No length / format CHECK constraints"        -> length CHECKs
---   "Stage / role / status not enforced"          -> enum CHECKs
---   "No index on ai_interviews.access_token"      -> UNIQUE index
---   "candidate_activities.performed_by has no FK" -> FK SET NULL
---   "FK constraints on core tables not asserted"  -> child-table FKs
+-- Covers: the profiles.id and jobs.created_by foreign keys (plus NOT NULL on
+-- created_by), indexes on candidates, jobs, candidate_activities and
+-- ai_interviews.access_token, a unique (job_id, lower(email)) index on
+-- candidates, foreign keys on child tables, NOT NULL on key user-supplied
+-- fields, length CHECKs, and stage/role/status enum CHECKs.
 --
 -- Intentionally deferred (out of scope for this defensive migration):
---   - RLS policy changes (handled by w2-rls-singleuser)
+--   - RLS policy changes (see 20260504000300_rls_singleuser.sql)
 --   - total_applicants / active_candidates counter trigger (deferred — needs
 --     a separate carefully-tested migration with backfill)
 --   - profile_id linkage on candidates (schema-shape change)
@@ -166,7 +157,7 @@ BEGIN
 END $$;
 
 -- ===========================================================================
--- 2. NOT NULL on critical user-supplied fields
+-- 2. NOT NULL on key user-supplied fields
 -- ===========================================================================
 
 DO $$
@@ -176,7 +167,7 @@ BEGIN
   EXCEPTION WHEN others THEN RAISE NOTICE 'jobs.title SET NOT NULL skipped: %', SQLERRM;
   END;
 
-  -- jobs.created_by (was dropped by 20260130_remove_profile_fk_for_mvp.sql)
+  -- jobs.created_by (was dropped by 20260130000600_remove_profile_fk_for_mvp.sql)
   BEGIN ALTER TABLE jobs ALTER COLUMN created_by SET NOT NULL;
   EXCEPTION WHEN others THEN RAISE NOTICE 'jobs.created_by SET NOT NULL skipped: %', SQLERRM;
   END;
@@ -267,7 +258,7 @@ END $$;
 
 -- ===========================================================================
 -- 4. Enum-style CHECK constraints
---    ai_interviews.status already has one (20260130_add_interview_scheduling.sql:37-49).
+--    ai_interviews.status already has one (20260130000300_add_interview_scheduling.sql:37-49).
 --    candidates.question_generation_status already has one (pregenerated_questions migration).
 -- ===========================================================================
 
@@ -328,7 +319,7 @@ CREATE INDEX IF NOT EXISTS idx_candidates_job_id
 CREATE INDEX IF NOT EXISTS idx_candidates_email
   ON candidates (lower(email));
 
--- idx_jobs_is_archived already created by 20260130_add_job_archive.sql:5;
+-- idx_jobs_is_archived already created by 20260130000400_add_job_archive.sql:5;
 -- repeat with IF NOT EXISTS for defensive freshness.
 CREATE INDEX IF NOT EXISTS idx_jobs_is_archived
   ON jobs (is_archived);

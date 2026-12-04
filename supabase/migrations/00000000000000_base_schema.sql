@@ -28,9 +28,9 @@
 -- What could NOT be inferred (verify against your own project before relying on it):
 --   * Exact original CHECK constraints, indexes and column order.
 --   * Any updated_at triggers. None are created here; the app sets updated_at.
---   * A `notifications` table. 20260203_001 enables RLS on it only if it exists
+--   * A `notifications` table. 20260203000100 enables RLS on it only if it exists
 --     (types/index.ts does not describe it), so it is not created here.
---   * Original RLS policies. 20260203_002 and 20260504_003 define the policies.
+--   * Original RLS policies. 20260203000200 and 20260504000300 define the policies.
 --
 -- This reconstruction has been applied together with the later migrations on a
 -- scratch local Postgres with a stub `auth` schema. It has not been compared

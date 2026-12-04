@@ -2,7 +2,6 @@
 -- Migration: Enable Row Level Security on All Tables
 -- Description: Enables RLS on all tables and creates helper
 --              functions for permission checks
--- Priority: CRITICAL - Required for data security compliance
 -- ============================================================
 
 -- ============================================================
@@ -33,7 +32,7 @@ ALTER TABLE candidate_activities ENABLE ROW LEVEL SECURITY;
 -- Enable RLS on tables that may not exist yet (conditional)
 DO $$
 BEGIN
-  -- pregenerated_questions table (created by 20260130_add_pregenerated_questions.sql)
+  -- pregenerated_questions table (created by 20260130000500_add_pregenerated_questions.sql)
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'pregenerated_questions') THEN
     ALTER TABLE pregenerated_questions ENABLE ROW LEVEL SECURITY;
     RAISE NOTICE 'RLS enabled on pregenerated_questions';

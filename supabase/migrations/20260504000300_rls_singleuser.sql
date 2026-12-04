@@ -1,7 +1,6 @@
 -- ============================================================
 -- Migration: Single-Recruiter RLS Model
 -- Date: 2026-05-04
--- Phase: launch hardening
 -- ============================================================
 --
 -- Replaces the multi-tenant org-scoped RLS policies with a
@@ -10,26 +9,24 @@
 -- `recruiter` role. All other access is either anonymous (public
 -- job board only) or via service-role from hardened API routes.
 --
--- Fixes these RLS gaps:
---   - profiles INSERT policy was WITH CHECK (true) — let
---     any newly signed up user write a profile row with any role
---     (self-promotion to admin).
---   - jobs INSERT never pinned created_by = auth.uid().
---   - HIGH:    user_owns_job() fell back to "any recruiter" when
---     created_by IS NULL.
---   - HIGH:    No INSERT policy on interview_questions /
---     pregenerated_questions (writes only via service role, but
---     hardening makes intent explicit).
---   - HIGH:    Candidate UPDATE on interview_questions was
---     unbounded — could overwrite scoring fields. Now restricted
---     to (answer_text, answered_at) via column-level GRANT.
+-- Changes:
+--   - profiles INSERT is no longer open (it used to be WITH CHECK (true), which
+--     let a new user write a profile row with any role).
+--   - jobs INSERT pins created_by = auth.uid().
+--   - user_owns_job() no longer treats a NULL created_by as "any recruiter".
+--   - interview_questions and pregenerated_questions get explicit INSERT
+--     policies (writes still go through the service role; this makes the
+--     intent explicit).
+--   - Candidate UPDATE on interview_questions is restricted to
+--     (answer_text, answered_at) via a column-level GRANT, so scoring fields
+--     cannot be overwritten.
 --
 -- Design notes:
 --   * Helper fns are SECURITY DEFINER with locked search_path.
 --   * Every policy DROPs IF EXISTS (idempotent, supersedes
---     20260203_002_rls_policies.sql and
---     20260204_fix_candidate_delete_policy.sql).
---   * Storage bucket policies handled by w2-storage-resumes.
+--     20260203000200_rls_policies.sql and
+--     20260204000200_fix_candidate_delete_policy.sql).
+--   * Storage bucket policies live in 20260504000400_resumes_bucket.sql.
 -- ============================================================
 
 
@@ -81,7 +78,7 @@ COMMENT ON FUNCTION public.is_recruiter() IS
 -- ============================================================
 -- PROFILES
 -- ============================================================
--- Fix: prior INSERT policy was WITH CHECK (true),
+-- prior INSERT policy was WITH CHECK (true),
 -- letting any authenticated user write any profile row including
 -- role=admin. New rules:
 --   - SELECT/UPDATE: only the row owner (auth.uid() = id)
@@ -131,8 +128,8 @@ CREATE POLICY "Profile owner can update"
 -- ============================================================
 -- JOBS
 -- ============================================================
--- Fix: INSERT did not pin created_by.
--- Fix:    user_owns_job() fell back to "any recruiter".
+-- INSERT did not pin created_by.
+--    user_owns_job() fell back to "any recruiter".
 -- New rules:
 --   - SELECT (anon + authenticated):  status='active' AND not archived
 --   - All other ops: recruiter only, no created_by gymnastics
@@ -187,7 +184,7 @@ CREATE POLICY "Recruiter can delete jobs"
 -- ============================================================
 -- CANDIDATES
 -- ============================================================
--- Fix: "Anyone can apply to jobs" allowed anon INSERT with
+-- "Anyone can apply to jobs" allowed anon INSERT with
 -- WITH CHECK (true) — no validation of job existence, no email
 -- normalization, no rate limiting. a later change hardens the public
 -- /apply endpoint to run with service-role behind validation +
@@ -273,7 +270,7 @@ CREATE POLICY "Recruiter can delete interviews"
 -- ============================================================
 -- INTERVIEW_QUESTIONS
 -- ============================================================
--- Fix: Candidate UPDATE was unbounded — a candidate could
+-- Candidate UPDATE was unbounded — a candidate could
 -- overwrite scoring fields (score, feedback) via their interview
 -- token session. Fix: revoke candidate UPDATE entirely at the RLS
 -- layer (recruiter-only), and let the token-auth API route use
@@ -298,7 +295,7 @@ CREATE POLICY "Recruiter can view interview questions"
   TO authenticated
   USING (public.is_recruiter());
 
--- Fix: explicit INSERT policy (previously implicit
+-- explicit INSERT policy (previously implicit
 -- service-role only — making the intent explicit prevents
 -- accidental future GRANTs from opening a hole).
 CREATE POLICY "Recruiter can insert interview questions"
@@ -321,7 +318,7 @@ CREATE POLICY "Recruiter can delete interview questions"
 -- ============================================================
 -- PREGENERATED_QUESTIONS (conditional — table may not exist)
 -- ============================================================
--- Fix: No INSERT policy. Now recruiter-only across the
+-- No INSERT policy. Now recruiter-only across the
 -- board; background job uses service-role.
 
 DO $$

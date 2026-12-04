@@ -19,7 +19,7 @@
 --   4) Server records the path on `candidates.resume_url` after the apply
 --      API validates the application payload.
 --
--- The avatars bucket (20260204_create_avatars_bucket.sql) keys policies on
+-- The avatars bucket (20260204000100_create_avatars_bucket.sql) keys policies on
 -- `split_part(name, '-', 1)` which truncates UUIDs to 8 chars and is fragile.
 -- We deliberately do NOT copy that pattern. We instead enforce a strict path
 -- regex and gate SELECT/DELETE on the recruiter role lookup.

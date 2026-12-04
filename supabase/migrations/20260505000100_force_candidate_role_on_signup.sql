@@ -2,7 +2,7 @@
 -- Migration: new signups are always 'candidate'
 -- ============================================================
 --
--- 20260203_update_user_roles.sql defined handle_new_user() to read the role
+-- 20260203000300_update_user_roles.sql defined handle_new_user() to read the role
 -- from auth.users.raw_user_meta_data->>'role'. That field is set by the
 -- client at sign-up (supabase.auth.signUp options.data), so anyone could
 -- register straight into 'recruiter' or 'admin'.
@@ -43,7 +43,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
 
--- Audit after applying on a database that already has users. Accounts created
+-- Review after applying on a database that already has users. Accounts created
 -- before this migration may have self-selected an elevated role at signup:
 -- select email, role from profiles where role in ('recruiter','admin');
 -- Demote any you do not recognize. See docs/SECURITY.md.

@@ -2,7 +2,6 @@
 -- Migration: Comprehensive RLS Policies for All Tables
 -- Description: Creates Row Level Security policies for data
 --              isolation and protection at the database level
--- Priority: CRITICAL - Required for data security compliance
 -- ============================================================
 --
 -- ROLE PERMISSIONS SUMMARY:
