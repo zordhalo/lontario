@@ -49,7 +49,7 @@ Candidates never sign in. Two server routes are reachable without a session, gat
 - `POST /api/interviews/<id>/start`
 - `POST /api/interviews/<id>/submit`
 
-`proxy.ts` allows exactly those two shapes (`lib/security/public-api.ts`, with unit tests); every other `/api/*` route requires a session unless it is under `/api/public`, `/api/waitlist`, `/api/auth` or `/api/cron`. These handlers require the interview's `access_token` in the request body, look the interview up with the service-role client, and reject an unknown or mismatched token. Cron routes require `CRON_SECRET`.
+`proxy.ts` allows exactly those two shapes (`lib/security/public-api.ts`, with unit tests); every other `/api/*` route requires a session unless it is under `/api/public`, `/api/auth` or `/api/cron`. These handlers require the interview's `access_token` in the request body, look the interview up with the service-role client, and reject an unknown or mismatched token. Cron routes require `CRON_SECRET`.
 
 ## Other measures
 
