@@ -31,6 +31,8 @@ const serverSchema = z.object({
   OPENAI_API_KEY: z.string().min(1).optional(),
   PROXYCURL_API_KEY: z.string().optional(),
   GITHUB_TOKEN: z.string().optional(),
+  // Daily AI spend ceiling in USD (see lib/ai/budget.ts). Default 25 when unset.
+  AI_BUDGET_DAILY_USD: z.string().optional(),
 
   // --- Email (optional; cron will skip if absent) ---
   RESEND_API_KEY: z.string().min(1).optional(),
@@ -116,7 +118,6 @@ export function warnDisabledInProd(feature: string, missing: string[]): void {
   if (!isProd) return;
   const msg = `[lib/env] Feature "${feature}" disabled in production: missing ${missing.join(", ")}`;
   // Avoid a static `import` to dodge circular init with sentry.* configs.
-   
   let captured = false;
   try {
     // dynamic require so this file stays edge-safe
@@ -130,7 +131,6 @@ export function warnDisabledInProd(feature: string, missing: string[]): void {
     // Sentry not installed / not initialized — fall through to console.
   }
   if (!captured) {
-     
     console.error(msg);
   }
 }
