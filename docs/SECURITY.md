@@ -6,17 +6,25 @@ Lontario is built around a single recruiter. There is no multi-tenant or organiz
 
 `profiles.role` is the `user_role` enum. Only `recruiter` carries privileges. Every other role (`candidate` by default) is treated as an ordinary signed-in user with no access to hiring data.
 
-New accounts are always created as `candidate`. The `handle_new_user()` trigger (`supabase/migrations/20260505_001_force_candidate_role_on_signup.sql`) ignores any role sent in signup metadata, and the register page no longer offers a role. The first recruiter is promoted by hand:
+New accounts are always created as `candidate`. The `handle_new_user()` trigger (`supabase/migrations/20260505000100_force_candidate_role_on_signup.sql`) ignores any role sent in signup metadata, and the register page no longer offers a role. The first recruiter is promoted by hand:
 
 ```sql
 UPDATE public.profiles SET role = 'recruiter' WHERE email = 'you@example.com';
 ```
 
+If this database existed before the forced-candidate-role migration, audit who already holds elevated roles:
+
+```sql
+select email, role from profiles where role in ('recruiter', 'admin');
+```
+
+`requireRecruiter()` admits only `recruiter`; it no longer admits `admin`, so an `admin` account without a `recruiter` role loses dashboard access.
+
 A profile owner can edit their own profile but not change their own role (`Profile owner can update` policy).
 
 ## Row Level Security
 
-RLS is enabled on every table. Access is decided by `public.is_recruiter()`, a `SECURITY DEFINER` function that is true when `auth.uid()` owns a profile with `role = 'recruiter'` (`20260504_003_rls_singleuser.sql`).
+RLS is enabled on every table. Access is decided by `public.is_recruiter()`, a `SECURITY DEFINER` function that is true when `auth.uid()` owns a profile with `role = 'recruiter'` (`20260504000300_rls_singleuser.sql`).
 
 | Table | Anonymous | Signed-in non-recruiter | Recruiter |
 |---|---|---|---|

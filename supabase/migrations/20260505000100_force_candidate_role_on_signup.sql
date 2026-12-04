@@ -42,3 +42,8 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp;
+
+-- Audit after applying on a database that already has users. Accounts created
+-- before this migration may have self-selected an elevated role at signup:
+-- select email, role from profiles where role in ('recruiter','admin');
+-- Demote any you do not recognize. See docs/SECURITY.md.

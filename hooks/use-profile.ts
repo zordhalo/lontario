@@ -89,7 +89,7 @@ export function useUpdateProfile() {
 
       if (uploadError) {
         const msg = uploadError.message.includes("not found")
-          ? "Storage bucket 'avatars' not found. Run the migration: supabase/migrations/20260204_create_avatars_bucket.sql"
+          ? "Storage bucket 'avatars' not found. Run the migration: supabase/migrations/20260204000100_create_avatars_bucket.sql"
           : uploadError.message;
         throw new Error(msg);
       }

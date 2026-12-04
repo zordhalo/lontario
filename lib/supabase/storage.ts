@@ -5,7 +5,7 @@
  * resumes via short-lived signed upload URLs that we mint server-side with the
  * admin (service-role) client. Recruiters read resumes via short-lived signed
  * download URLs. All file constraints (size, MIME) are enforced both at the
- * Supabase bucket level (see `supabase/migrations/20260504_004_resumes_bucket.sql`)
+ * Supabase bucket level (see `supabase/migrations/20260504000400_resumes_bucket.sql`)
  * AND in `validateResumeUpload` below (defense in depth).
  *
  * NOTE: All functions construct the admin client at call time — do not
