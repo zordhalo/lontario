@@ -527,17 +527,11 @@ export function CandidatePanel({
                 <ExternalLink className="h-8 w-8 text-muted-foreground" />
               </div>
               <h3 className="font-medium text-foreground mb-1">
-                Resume Preview
+                Resume preview not available yet
               </h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                Full document available for download
-                <span className="block text-xs text-muted-foreground/60 mt-1">
-                  (it&apos;s just Lorem Ipsum, but very professional Lorem Ipsum)
-                </span>
+              <p className="text-sm text-muted-foreground">
+                Uploaded resumes are stored, but viewing them in the dashboard is not built.
               </p>
-              <Button variant="outline" size="sm" className="hover:bg-primary/5 hover:border-primary/30">
-                Download Resume
-              </Button>
             </div>
             </TabsContent>
 
