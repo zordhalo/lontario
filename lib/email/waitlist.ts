@@ -28,8 +28,8 @@ function getClient(): Resend {
   return resendClient;
 }
 
-function replyTo(): string {
-  return process.env.RESEND_REPLY_TO ?? "brian@creatin.ca";
+function replyTo(): string | undefined {
+  return env.RESEND_REPLY_TO;
 }
 
 async function captureToSentry(

@@ -37,7 +37,12 @@ const serverSchema = z.object({
   EMAIL_FROM: z
     .string()
     .min(1)
-    .default("Lontario <hello@lontario.lol>"),
+    // Resend's shared sandbox sender; set your own verified domain for real use.
+    .default("Lontario <onboarding@resend.dev>"),
+  // Where new-application notifications go. Unset = notifications are skipped.
+  RECRUITER_NOTIFICATION_EMAIL: z.string().email().optional(),
+  // Optional Reply-To header on candidate-facing emails.
+  RESEND_REPLY_TO: z.string().email().optional(),
 
   // --- Rate limiting (optional in dev; required in prod for rate limiter) ---
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
@@ -51,7 +56,7 @@ const serverSchema = z.object({
   SENTRY_AUTH_TOKEN: z.string().optional(),
 
   // --- App URL ---
-  NEXT_PUBLIC_APP_URL: z.string().url().default("https://lontario.lol"),
+  NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
 
   // --- Runtime ---
   NODE_ENV: z

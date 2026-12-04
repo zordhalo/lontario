@@ -35,7 +35,7 @@ if (dsn) {
     // Add tags for filtering in Sentry AI Agents dashboard
     initialScope: {
       tags: {
-        project: "lontario-yc",
+        project: "lontario",
         ai_enabled: "true",
       },
     },

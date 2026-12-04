@@ -49,14 +49,14 @@ function getClient(): Resend {
   return resendClient;
 }
 
-/** Recruiter inbox for new-application notifications. */
-function recruiterInbox(): string {
-  return process.env.RECRUITER_NOTIFICATION_EMAIL ?? "brian@creatin.ca";
+/** Recruiter inbox for new-application notifications (unset = skip). */
+function recruiterInbox(): string | undefined {
+  return env.RECRUITER_NOTIFICATION_EMAIL;
 }
 
-/** Reply-to header for candidate-facing emails. */
-function replyTo(): string {
-  return process.env.RESEND_REPLY_TO ?? "brian@creatin.ca";
+/** Reply-to header for candidate-facing emails (optional). */
+function replyTo(): string | undefined {
+  return env.RESEND_REPLY_TO;
 }
 
 /**
@@ -196,6 +196,11 @@ export async function sendNewApplicationNotification(
     return { ok: false, error: "email_disabled" };
   }
 
+  const inbox = recruiterInbox();
+  if (!inbox) {
+    return { ok: false, error: "recruiter_inbox_unset" };
+  }
+
   const { subject, html, text } = getNewApplicationNotificationTemplate({
     fullName: input.fullName,
     email: input.email,
@@ -210,7 +215,7 @@ export async function sendNewApplicationNotification(
   const result = await sendWithTimeout(() =>
     client.emails.send({
       from: env.EMAIL_FROM,
-      to: recruiterInbox(),
+      to: inbox,
       replyTo: input.email,
       subject,
       html,

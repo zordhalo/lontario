@@ -43,7 +43,7 @@ export function getWaitlistConfirmationTemplate(): RenderedEmail {
           <tr>
             <td style="padding:0 32px 32px 32px;">
               <hr style="border:none;border-top:1px solid #e4e4e7;margin:0 0 16px 0;" />
-              <p style="margin:0;font-size:12px;line-height:1.5;color:#71717a;">Sent from lontario.lol</p>
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#71717a;">Sent from Lontario</p>
             </td>
           </tr>
         </table>
@@ -59,7 +59,7 @@ Thanks for signing up — I'll email you when there's something to share.
 
 — The Lontario team
 
-Sent from lontario.lol
+Sent from Lontario
 `;
 
   return { subject, html, text };
