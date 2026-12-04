@@ -1,237 +1,60 @@
-# Security Model - Lontario AI Hiring Platform
+# Security model
 
-This document describes the Row Level Security (RLS) implementation and data access patterns for the Lontario hiring platform.
+Lontario is built around a single recruiter. There is no multi-tenant or organization model. This page describes what the code and migrations actually enforce.
 
-## Overview
+## Roles
 
-The platform uses Supabase's Row Level Security (RLS) to enforce data isolation at the database level. This ensures that:
+`profiles.role` is the `user_role` enum. Only `recruiter` carries privileges. Every other role (`candidate` by default) is treated as an ordinary signed-in user with no access to hiring data.
 
-1. **Users can only access data they are authorized to view**
-2. **Organizations' data is completely isolated from each other**
-3. **Candidates cannot see other candidates' information**
-4. **Unauthenticated users can only access public data**
+New accounts are always created as `candidate`. The `handle_new_user()` trigger (`supabase/migrations/20260505_001_force_candidate_role_on_signup.sql`) ignores any role sent in signup metadata, and the register page no longer offers a role. The first recruiter is promoted by hand:
 
-## User Roles
-
-The platform supports four user roles with increasing levels of access:
-
-| Role | Description | Access Level |
-|------|-------------|--------------|
-| `candidate` | Job applicants | Own data only |
-| `recruiter` | Hiring team members | Organization data |
-| `hiring_manager` | Team leads | Organization data + interview management |
-| `admin` | Platform administrators | Full organization access |
-
-### Role Hierarchy
-
-```
-admin
-  └── hiring_manager
-        └── recruiter
-              └── candidate
+```sql
+UPDATE public.profiles SET role = 'recruiter' WHERE email = 'you@example.com';
 ```
 
-## Access Control Matrix
+A profile owner can edit their own profile but not change their own role (`Profile owner can update` policy).
 
-### Jobs Table
+## Row Level Security
 
-| Operation | Anonymous | Candidate | Recruiter | Hiring Manager | Admin |
-|-----------|-----------|-----------|-----------|----------------|-------|
-| View Published | ✅ | ✅ | ✅ | ✅ | ✅ |
-| View Draft/Paused | ❌ | ❌ | ✅ (own org) | ✅ (own org) | ✅ (own org) |
-| Create | ❌ | ❌ | ✅ | ✅ | ✅ |
-| Update | ❌ | ❌ | ✅ (own org) | ✅ (own org) | ✅ (own org) |
-| Delete | ❌ | ❌ | ❌ | ❌ | ✅ (own org) |
+RLS is enabled on every table. Access is decided by `public.is_recruiter()`, a `SECURITY DEFINER` function that is true when `auth.uid()` owns a profile with `role = 'recruiter'` (`20260504_003_rls_singleuser.sql`).
 
-### Candidates Table
+| Table | Anonymous | Signed-in non-recruiter | Recruiter |
+|---|---|---|---|
+| `jobs` | read active jobs | read active jobs | full access |
+| `candidates` | none | none | full access |
+| `ai_interviews` | none | none | full access |
+| `interview_questions`, `pregenerated_questions` | none | none | full access |
+| `profiles` | none | read and update own row (role locked) | own row |
+| `waitlist` | none (written by the server with the service role) | none | read |
 
-| Operation | Candidate | Recruiter | Hiring Manager | Admin |
-|-----------|-----------|-----------|----------------|-------|
-| View Own Applications | ✅ | - | - | - |
-| View Org Candidates | ❌ | ✅ | ✅ | ✅ |
-| Apply to Jobs | ✅ | - | - | - |
-| Update | ❌ | ✅ (own org) | ✅ (own org) | ✅ (own org) |
-| Delete | ❌ | ❌ | ❌ | ✅ (own org) |
+Profile INSERT and DELETE have no policy for client roles. Inserts happen through the signup trigger; anything else uses the service role.
 
-### AI Interviews Table
+## Storage
 
-| Operation | Candidate | Recruiter | Hiring Manager | Admin |
-|-----------|-----------|-----------|----------------|-------|
-| View Own Interviews | ✅ | - | - | - |
-| View Org Interviews | ❌ | ✅ | ✅ | ✅ |
-| Create | ❌ | ✅ | ✅ | ✅ |
-| Update Own | ✅ (answers) | - | - | - |
-| Update Org | ❌ | ✅ | ✅ | ✅ |
-| Delete | ❌ | ❌ | ❌ | ✅ |
+- `resumes` (private): anonymous applicants upload through a short-lived signed URL; only recruiters can read or delete.
+- `avatars` (public read): users manage files under their own user id.
 
-### Interview Questions Table
+## Candidate access without an account
 
-| Operation | Candidate | Recruiter | Hiring Manager | Admin |
-|-----------|-----------|-----------|----------------|-------|
-| View Own | ✅ | - | - | - |
-| View Org | ❌ | ✅ | ✅ | ✅ |
-| Submit Answers | ✅ | - | - | - |
-| Update (scoring) | ❌ | ✅ | ✅ | ✅ |
-| Delete | ❌ | ❌ | ❌ | ✅ |
+Candidates never sign in. Two server routes are reachable without a session, gated by an unguessable per-interview token instead:
 
-### Notifications Table
+- `POST /api/interviews/<id>/start`
+- `POST /api/interviews/<id>/submit`
 
-| Operation | User |
-|-----------|------|
-| View | ✅ (own only) |
-| Update | ✅ (own only) |
-| Delete | ✅ (own only) |
+`proxy.ts` allows exactly those two shapes (`lib/security/public-api.ts`, with unit tests); every other `/api/*` route requires a session unless it is under `/api/public`, `/api/waitlist`, `/api/auth` or `/api/cron`. These handlers require the interview's `access_token` in the request body, look the interview up with the service-role client, and reject an unknown or mismatched token. Cron routes require `CRON_SECRET`.
 
-## Security Principles
+## Other measures
 
-### 1. Deny by Default
+- Public form endpoints are rate limited (Upstash Redis) on a hashed IP; limiting is skipped in development when Redis is not configured.
+- Candidate-supplied text sent to the model is delimited and the system prompt tells the model to treat it as data (`lib/ai/untrusted.ts`). This reduces prompt injection; it does not eliminate it.
+- The apply route only accepts a resume path inside the job's own upload prefix.
+- `SUPABASE_SERVICE_ROLE_KEY` is server-only. Never expose it to the browser.
 
-When RLS is enabled on a table, **no rows are accessible** until explicit policies grant access. This ensures that new tables are secure by default.
+## Known limits
 
-### 2. Least Privilege
+- Not audited by a third party and not verified against a live database in this repository's current state.
+- Email is optional. In production a verified `EMAIL_FROM` is required or sends are refused.
 
-Users are granted the minimum access required for their role:
-- Candidates can only see their own applications
-- Recruiters can manage candidates but not delete them
-- Only admins can perform destructive operations
+## Reporting an issue
 
-### 3. Organization Isolation
-
-Data is isolated between organizations:
-- Recruiters in Organization A cannot see Organization B's data
-- Even admins can only access their own organization's data
-- Cross-organization access is never allowed through RLS
-
-### 4. Authentication Required
-
-Most operations require authentication. The only exceptions are:
-- Viewing published (active) job postings
-- Submitting job applications (through the API)
-
-## Helper Functions
-
-The following SECURITY DEFINER functions are used to check permissions:
-
-| Function | Description |
-|----------|-------------|
-| `get_user_role()` | Returns the current user's role |
-| `get_user_organization_id()` | Returns the current user's organization ID |
-| `user_owns_job(job_id)` | Checks if user has access to a specific job |
-| `user_can_access_candidate(candidate_id)` | Checks if user can access a candidate |
-| `user_can_access_interview(interview_id)` | Checks if user can access an interview |
-| `is_admin()` | Returns true if user is an admin |
-| `is_recruiter_or_above()` | Returns true if user is recruiter+ |
-| `is_hiring_manager_or_above()` | Returns true if user is hiring_manager+ |
-| `has_any_role(roles[])` | Checks if user has any of the specified roles |
-
-## RLS Policy Naming Convention
-
-Policies follow a consistent naming pattern:
-
-```
-[Subject] can [action] [scope] [object]
-```
-
-Examples:
-- `Anyone can view published jobs`
-- `Recruiters can view org candidates`
-- `Users can update own notifications`
-- `Admins can delete jobs`
-
-## Migration Files
-
-The RLS implementation is split into two migration files:
-
-1. **`20260203_001_enable_rls_all_tables.sql`**
-   - Enables RLS on all tables
-   - Creates helper functions for permission checks
-   - Grants execute permissions
-
-2. **`20260203_002_rls_policies.sql`**
-   - Creates all RLS policies for each table
-   - Documents access patterns
-
-## Testing RLS Policies
-
-Test scripts are provided in `supabase/tests/rls_tests.sql`. Key test scenarios:
-
-### Positive Tests (should succeed)
-- [ ] Anonymous users can view active jobs
-- [ ] Candidates can view their own applications
-- [ ] Candidates can submit interview answers
-- [ ] Recruiters can view all candidates in their org
-- [ ] Admins can delete records in their org
-
-### Negative Tests (should fail)
-- [ ] Candidates cannot see other candidates' data
-- [ ] Candidates cannot see draft jobs
-- [ ] Recruiters cannot see other orgs' data
-- [ ] Recruiters cannot delete candidates
-- [ ] Admins cannot access other orgs' data
-
-## Service Role Access
-
-The Supabase service role bypasses all RLS policies. Use it only for:
-- Background jobs (question generation, scoring)
-- System notifications
-- Data migrations
-- Administrative tasks
-
-**Never expose the service role key to the client.**
-
-## Security Considerations
-
-### API Layer
-
-While RLS protects the database, the API layer should also:
-- Validate input data
-- Sanitize user content
-- Rate limit requests
-- Log security events
-
-### Sensitive Data
-
-The following data requires extra protection:
-- `access_token` in ai_interviews (interview access)
-- User emails (PII)
-- Resume content (PII)
-
-### Audit Trail
-
-All candidate modifications are logged in `candidate_activity`:
-- Stage changes
-- Score updates
-- Comments added
-- This provides an audit trail for compliance
-
-## Updating Policies
-
-When modifying RLS policies:
-
-1. **Test in development first** - Never modify production policies without testing
-2. **Use transactions** - Wrap policy changes in BEGIN/COMMIT
-3. **Drop before recreate** - Always DROP old policies before creating new ones
-4. **Document changes** - Update this document with any access changes
-
-## Troubleshooting
-
-### "permission denied for table X"
-- User doesn't have a policy granting access
-- Check user's role and organization
-- Verify the policy conditions
-
-### Data not visible
-- RLS may be filtering results
-- Check if user has the required role
-- Verify organization_id matches
-
-### Performance issues
-- Complex policies can slow queries
-- Use indexes on columns used in policies
-- Consider caching user roles
-
-## Related Documentation
-
-- [Supabase RLS Documentation](https://supabase.com/docs/guides/auth/row-level-security)
-- [PostgreSQL RLS](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)
-- [Lontario Authentication Guide](./AUTHENTICATION.md) (if exists)
+Open a GitHub issue, or contact the maintainer privately if it is sensitive.
