@@ -1,7 +1,8 @@
 /**
  * @fileoverview Register Page
  *
- * User registration with email/password and role selection.
+ * User registration with email/password. New accounts are always candidates;
+ * the recruiter role is granted manually (see README, Security).
  * Includes form validation and password requirements.
  */
 
@@ -20,13 +21,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import {
     Loader2,
     Mail,
@@ -55,7 +49,7 @@ function LinkedInIcon() {
         </svg>
     );
 }
-import type { OAuthProvider, UserRole } from "@/lib/supabase/auth";
+import type { OAuthProvider } from "@/lib/supabase/auth";
 
 // ============================================================
 // Validation Schema
@@ -67,7 +61,6 @@ const registerSchema = z
         email: z.string().email("Please enter a valid email address"),
         password: z.string().min(8, "Password must be at least 8 characters"),
         confirmPassword: z.string(),
-        role: z.enum(["candidate", "recruiter"]),
         acceptTerms: z.boolean().refine((val) => val === true, {
             message: "You must accept the terms and conditions",
         }),
@@ -101,7 +94,6 @@ export default function RegisterPage() {
     } = useForm<RegisterFormData>({
         resolver: zodResolver(registerSchema),
         defaultValues: {
-            role: "candidate",
             acceptTerms: false,
         },
     });
@@ -121,7 +113,6 @@ export default function RegisterPage() {
             const result = await signUp(
                 data.email,
                 data.password,
-                data.role as UserRole,
                 data.fullName
             );
 
@@ -303,33 +294,6 @@ export default function RegisterPage() {
                     </div>
                     {errors.email && (
                         <p className="text-sm text-destructive">{errors.email.message}</p>
-                    )}
-                </div>
-
-                {/* Role Selection */}
-                <div className="space-y-2">
-                    <Label htmlFor="role">I am a...</Label>
-                    <Select
-                        defaultValue="candidate"
-                        onValueChange={(value) =>
-                            setValue("role", value as "candidate" | "recruiter")
-                        }
-                        disabled={isLoading}
-                    >
-                        <SelectTrigger id="role">
-                            <SelectValue placeholder="Select your role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="candidate">
-                                Job Seeker / Candidate
-                            </SelectItem>
-                            <SelectItem value="recruiter">
-                                Recruiter / Hiring Manager
-                            </SelectItem>
-                        </SelectContent>
-                    </Select>
-                    {errors.role && (
-                        <p className="text-sm text-destructive">{errors.role.message}</p>
                     )}
                 </div>
 
