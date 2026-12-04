@@ -47,7 +47,7 @@ const transparencyCards = [
   {
     icon: Scale,
     title: "Honest Limitations",
-    description: "The README lists what is not built: no PDF text extraction, no invite emails, and parts of the dashboard still read mock data.",
+    description: "Not built yet: PDF and DOCX text extraction, and emailing interview invites (the recruiter shares the interview link).",
   },
 ];
 

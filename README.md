@@ -75,6 +75,8 @@ proxy.ts        auth gate and security headers
 ## Known limits
 
 - Single recruiter only; no teams or organizations.
+- PDF/DOCX text extraction is not built. Resumes can be uploaded and stored, but their text is not parsed.
+- Interview invites are not emailed. The recruiter shares the interview token link with the candidate. Only the reminder cron and application-received emails send mail.
 - The hosted version that once existed is gone. Nothing here is deployed.
 - Interview email sending and the cron reminders depend on a configured Resend account and were not exercised end to end here.
 - Background scoring after an application may run with a client that does not satisfy RLS; verify it against your own database before relying on it.
@@ -84,4 +86,4 @@ proxy.ts        auth gate and security headers
 
 MIT, see [LICENSE](LICENSE).
 
-Built by [Advance Labs](https://advancelabs.dev).
+Built by Lucas Krawczak ([Advance Labs](https://advancelabs.dev)).
