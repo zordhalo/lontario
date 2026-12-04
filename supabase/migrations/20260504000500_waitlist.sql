@@ -1,7 +1,7 @@
 -- ============================================================
 -- Migration: Waitlist table for landing-page email capture
 -- Date: 2026-05-04
--- Wave: 3 (Launch — Public API)
+-- Phase: launch, public API
 -- ============================================================
 --
 -- Stores email addresses captured from the marketing landing page

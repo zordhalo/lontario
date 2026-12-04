@@ -4,7 +4,7 @@
  * Fetches LinkedIn profiles using Proxycurl to extract name, bio, skills, and
  * work history.
  *
- * Wave 1 cost-DoS hardening:
+ * Cost and abuse hardening:
  *   - When `PROXYCURL_API_KEY` is unset, `fetchLinkedInProfile` returns
  *     `null` cleanly instead of throwing. Scoring degrades gracefully.
  *   - Every successful lookup is cached for 7 days — Proxycurl is the most

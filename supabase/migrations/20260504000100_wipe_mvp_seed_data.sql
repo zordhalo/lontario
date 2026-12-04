@@ -6,9 +6,9 @@
 --              upcoming RLS hardening migration.
 --
 -- Addresses:
---   - BLOCKER-S "profiles.id FK to auth.users is dropped — orphan profiles" (wave1-database-rls.md)
+--   - BLOCKER-S "profiles.id FK to auth.users is dropped — orphan profiles" (the pre-launch audit)
 --     prerequisite: must delete the placeholder profile before re-adding the FK to auth.users.
---   - BLOCKER-M "MVP_USER_ID placeholder bypasses auth" (wave1-database-rls.md)
+--   - BLOCKER-M "MVP_USER_ID placeholder bypasses auth" (the pre-launch audit)
 --     prerequisite: removes the data the bypass code wrote so auth-bound code can take over.
 --
 -- The user has confirmed all MVP_USER_ID data is wipeable (single-recruiter MVP, no
@@ -68,7 +68,7 @@ END $$;
 -- ---------------------------------------------------------------------------
 -- 4. Interview questions for placeholder-owned interviews.
 --    These should cascade from ai_interviews, but explicitly delete in case
---    the FK was never created (see wave1 HIGH-M "FK constraints not asserted").
+--    the FK was never created (see audit HIGH-M "FK constraints not asserted").
 -- ---------------------------------------------------------------------------
 DO $$
 BEGIN

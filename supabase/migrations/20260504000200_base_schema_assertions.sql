@@ -6,7 +6,7 @@
 --              (no CREATE TABLE here); every statement is idempotent so a
 --              second run is a no-op.
 --
--- Wave 1 findings addressed (docs/launch-audit/wave1-database-rls.md):
+-- Pre-launch audit findings addressed:
 --   BLOCKER-S "profiles.id FK to auth.users is dropped"  -> restored below
 --   BLOCKER-S "jobs.created_by FK / NOT NULL dropped"    -> restored (+ NOT NULL)
 --   HIGH-S "Missing index on candidates.job_id"          -> idx_candidates_job_id
@@ -24,10 +24,10 @@
 -- Intentionally deferred (out of scope for this defensive migration):
 --   - RLS policy changes (handled by w2-rls-singleuser)
 --   - total_applicants / active_candidates counter trigger (deferred — needs
---     a separate carefully-tested migration with backfill; see wave1 MED-M)
---   - profile_id linkage on candidates (wave1 MED-S — schema-shape change)
---   - avatars storage policy fix (wave1 HIGH-S — storage policy work)
---   - pgTAP test conversion (wave1 MED-S)
+--     a separate carefully-tested migration with backfill; see audit MED-M)
+--   - profile_id linkage on candidates (audit MED-S — schema-shape change)
+--   - avatars storage policy fix (audit HIGH-S — storage policy work)
+--   - pgTAP test conversion (audit MED-S)
 --
 -- Patterns:
 --   * Every FK/constraint uses DO $$ EXCEPTION WHEN duplicate_object THEN NULL.
@@ -42,7 +42,7 @@ BEGIN;
 -- ===========================================================================
 
 -- profiles.id -> auth.users.id (CASCADE on user delete)
--- BLOCKER-S #5 from wave1-database-rls.md
+-- BLOCKER-S #5 from the pre-launch audit
 DO $$
 BEGIN
   ALTER TABLE profiles
@@ -55,7 +55,7 @@ EXCEPTION
 END $$;
 
 -- jobs.created_by -> profiles.id (RESTRICT — recruiter cannot be deleted while jobs exist)
--- BLOCKER-S #3 / wave1 fix uses SET NULL; per agent brief use RESTRICT.
+-- BLOCKER-S #3 / audit fix uses SET NULL, but this migration uses RESTRICT.
 DO $$
 BEGIN
   ALTER TABLE jobs

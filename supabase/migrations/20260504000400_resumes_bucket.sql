@@ -9,7 +9,7 @@
 -- work history) and therefore must NOT live in a public bucket.
 --
 -- Upload pattern (defense in depth):
---   1) Browser POSTs metadata to /api/candidates/upload-url (Wave 3).
+--   1) Browser POSTs metadata to /api/candidates/upload-url.
 --   2) Server (admin client, service role) calls storage.from('resumes')
 --      .createSignedUploadUrl(path) where path is:
 --          applications/<job_id>/<random_uuid>.<ext>

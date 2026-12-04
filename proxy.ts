@@ -6,7 +6,7 @@
  *    auth for non-public endpoints.
  * 2. Page routes — Supabase auth checks, security headers.
  *
- * Routing model (Wave 2 — MVP single-recruiter):
+ * Routing model (single recruiter):
  *
  *   Public pages (no auth required):
  *     /                            marketing landing

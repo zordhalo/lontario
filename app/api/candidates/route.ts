@@ -187,7 +187,7 @@ export async function GET(req: NextRequest) {
 /**
  * POST /api/candidates
  * Manual candidate entry by recruiter. Public applications use
- * `/api/public/apply`, which is owned by w3-public-api.
+ * `/api/public/apply`.
  */
 export async function POST(req: NextRequest) {
   try {

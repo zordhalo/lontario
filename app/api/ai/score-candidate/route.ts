@@ -26,9 +26,9 @@ const scoreCandidateSchema = z.object({
  * Calculate AI match score between a candidate and job.
  * Requires recruiter session.
  *
- * NOTE for w3-ai-cost-controls: public application scoring happens via
- * `lib/ai/scoring.ts:processAndScoreCandidate` invoked directly from
- * `/api/public/apply`. That call path does NOT hit this endpoint.
+ * Public application scoring happens via
+ * `lib/ai/scoring.ts:processAndScoreCandidate`, invoked directly from
+ * `/api/public/apply`. That call path does not hit this endpoint.
  */
 export async function POST(req: NextRequest) {
   try {

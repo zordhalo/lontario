@@ -1,7 +1,7 @@
 /**
  * @fileoverview Resume storage helpers (Supabase Storage `resumes` bucket).
  *
- * Wave 2 Storage layer for the public apply flow. Anonymous applicants upload
+ * Storage layer for the public apply flow. Anonymous applicants upload
  * resumes via short-lived signed upload URLs that we mint server-side with the
  * admin (service-role) client. Recruiters read resumes via short-lived signed
  * download URLs. All file constraints (size, MIME) are enforced both at the
@@ -52,7 +52,7 @@ function buildResumePath(jobId: string, fileExt: ResumeFileExt): string {
 /**
  * Issue a short-lived signed upload URL for an anonymous resume upload.
  *
- * Called from the public apply API (Wave 3). The browser then PUTs the file
+ * Called from the public apply API. The browser then PUTs the file
  * directly to `uploadUrl` (no Supabase JS required on the client). After a
  * successful upload, the API stores `path` on `candidates.resume_url`.
  *

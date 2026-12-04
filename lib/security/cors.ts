@@ -3,7 +3,7 @@
  *
  * Origin validation and CORS header generation for API routes.
  *
- * Allow-list (Wave 2 hardened — no *.vercel.app wildcard):
+ * Allow-list (no *.vercel.app wildcard):
  *   1. NEXT_PUBLIC_APP_URL (canonical production origin)
  *   2. https://${VERCEL_URL} — only on preview deployments (the deploy's own URL)
  *   3. http://localhost:3000 — only when NODE_ENV=development
@@ -26,7 +26,6 @@ function getAllowedOrigins(): string[] {
     origins.push(appUrl.replace(/\/$/, ""));
   } else if (!_warnedMissingAppUrl) {
     _warnedMissingAppUrl = true;
-     
     console.warn(
       "[cors] NEXT_PUBLIC_APP_URL is unset — all cross-origin requests will be denied."
     );

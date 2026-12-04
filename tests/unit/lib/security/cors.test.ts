@@ -37,7 +37,7 @@ describe("isOriginAllowed", () => {
     expect(isOriginAllowed("https://evil.com")).toBe(false);
   });
 
-  it("rejects arbitrary *.vercel.app origins (wildcard removed in Wave 2)", () => {
+  it("rejects arbitrary *.vercel.app origins (no wildcard)", () => {
     expect(isOriginAllowed("https://my-app-abc123.vercel.app")).toBe(false);
   });
 
