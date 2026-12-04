@@ -133,13 +133,13 @@ async function fetchLinkedInProfileUncached(
         return null;
       }
       // Auth / rate-limit / network: log and return null so scoring continues.
-      // eslint-disable-next-line no-console
+       
       console.warn(
         `[lib/ai/linkedin] Proxycurl fetch failed (${error.response?.status ?? "network"}): ${error.message}`
       );
       return null;
     }
-    // eslint-disable-next-line no-console
+     
     console.warn("[lib/ai/linkedin] Proxycurl fetch failed:", error);
     return null;
   } finally {

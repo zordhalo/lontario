@@ -113,7 +113,7 @@ export function warnDisabledInProd(feature: string, missing: string[]): void {
   if (!isProd) return;
   const msg = `[lib/env] Feature "${feature}" disabled in production: missing ${missing.join(", ")}`;
   // Avoid a static `import` to dodge circular init with sentry.* configs.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   let captured = false;
   try {
     // dynamic require so this file stays edge-safe
@@ -127,7 +127,7 @@ export function warnDisabledInProd(feature: string, missing: string[]): void {
     // Sentry not installed / not initialized — fall through to console.
   }
   if (!captured) {
-    // eslint-disable-next-line no-console
+     
     console.error(msg);
   }
 }

@@ -191,7 +191,7 @@ export async function recordSpend(usd: number): Promise<void> {
   try {
     await getStore().add(todayKey(), usd, 25 * 60 * 60);
   } catch (err) {
-    // eslint-disable-next-line no-console
+     
     console.warn("[lib/ai/budget] recordSpend failed:", err);
   }
 }

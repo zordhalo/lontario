@@ -135,7 +135,7 @@ async function aggregateCandidateProfile(
           : githubText;
       } else {
         // Non-existent username — note it but don't fail.
-        // eslint-disable-next-line no-console
+         
         console.warn(
           `[lib/ai/scoring] GitHub URL did not resolve: ${candidate.github_url}`
         );

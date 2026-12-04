@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import {
   ArrowRight,
   Calendar,
@@ -120,7 +121,7 @@ export function ActivityFeed() {
             </EmptyHeader>
             <EmptyContent>
               <Button asChild size="sm">
-                <a href="/dashboard/jobs/new">Create Job</a>
+                <Link href="/dashboard/jobs/new">Create Job</Link>
               </Button>
             </EmptyContent>
           </Empty>

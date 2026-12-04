@@ -112,7 +112,7 @@ export default function NotFound() {
 
         {/* Footer note */}
         <p className="mt-12 text-xs text-muted-foreground/50">
-          If you think this is an error, it probably is. We're still in development.
+          If you think this is an error, it probably is. We&apos;re still in development.
         </p>
       </div>
     </div>

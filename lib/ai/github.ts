@@ -77,7 +77,7 @@ function checkRateLimit(headers: Record<string, unknown>): void {
   const remainingRaw = headers["x-ratelimit-remaining"];
   const remaining = typeof remainingRaw === "string" ? Number(remainingRaw) : NaN;
   if (Number.isFinite(remaining) && remaining < RATE_LIMIT_WARN_THRESHOLD) {
-    // eslint-disable-next-line no-console
+     
     console.warn(
       `[lib/ai/github] GitHub rate-limit low: ${remaining} remaining`
     );

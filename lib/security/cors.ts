@@ -26,7 +26,7 @@ function getAllowedOrigins(): string[] {
     origins.push(appUrl.replace(/\/$/, ""));
   } else if (!_warnedMissingAppUrl) {
     _warnedMissingAppUrl = true;
-    // eslint-disable-next-line no-console
+     
     console.warn(
       "[cors] NEXT_PUBLIC_APP_URL is unset — all cross-origin requests will be denied."
     );

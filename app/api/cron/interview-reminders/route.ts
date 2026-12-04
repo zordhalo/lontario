@@ -43,6 +43,10 @@ function verifyCron(request: NextRequest): NextResponse | null {
   return null;
 }
 
+// Shapes of the joined rows selected below (supabase-js types the joins loosely).
+type ReminderCandidate = { email: string | null; full_name: string | null };
+type ReminderJob = { title: string | null };
+
 /**
  * GET /api/cron/interview-reminders
  * 
@@ -131,8 +135,8 @@ export async function GET(request: NextRequest) {
     // Process 24-hour reminders
     if (interviews24h) {
       for (const interview of interviews24h) {
-        const candidate = interview.candidates as any;
-        const job = interview.jobs as any;
+        const candidate = interview.candidates as unknown as ReminderCandidate | null;
+        const job = interview.jobs as unknown as ReminderJob | null;
 
         if (!candidate?.email || !job?.title) continue;
 
@@ -155,8 +159,8 @@ export async function GET(request: NextRequest) {
     // Process 1-hour reminders
     if (interviews1h) {
       for (const interview of interviews1h) {
-        const candidate = interview.candidates as any;
-        const job = interview.jobs as any;
+        const candidate = interview.candidates as unknown as ReminderCandidate | null;
+        const job = interview.jobs as unknown as ReminderJob | null;
 
         if (!candidate?.email || !job?.title) continue;
 

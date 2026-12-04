@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link"
 import { format, formatDistanceToNow, isToday, isTomorrow } from "date-fns";
 import {
   Calendar,
@@ -143,7 +144,7 @@ export function UpcomingInterviewsSection({
             </EmptyHeader>
             <EmptyContent>
               <Button asChild size="sm">
-                <a href="/dashboard/jobs">View Candidates</a>
+                <Link href="/dashboard/jobs">View Candidates</Link>
               </Button>
             </EmptyContent>
           </Empty>
