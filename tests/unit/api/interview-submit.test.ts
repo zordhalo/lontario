@@ -3,13 +3,23 @@ import { NextRequest } from 'next/server';
 
 const Q1 = '11111111-1111-4111-8111-111111111111';
 const Q2 = '22222222-2222-4222-8222-222222222222';
-const state = { claimed: { id: 'int-1' } as { id: string } | null };
+const state = {
+    claimed: { id: 'int-1' } as { id: string } | null,
+    failQuestionSave: false,
+    updates: [] as Array<{ table: string; payload: Record<string, unknown> }>,
+};
 const evaluateAnswer = vi.fn();
 
 /** Chainable stand-in for the Supabase query builder; every chain method returns itself. */
 function builder(table: string) {
     const b: Record<string, unknown> = {};
-    for (const m of ['select', 'update', 'insert', 'eq', 'in', 'not']) b[m] = () => b;
+    let isUpdate = false;
+    for (const m of ['select', 'insert', 'eq', 'in', 'not']) b[m] = () => b;
+    b.update = (payload: Record<string, unknown>) => {
+        isUpdate = true;
+        state.updates.push({ table, payload });
+        return b;
+    };
     b.single = async () => ({
         data: {
             id: 'int-1',
@@ -25,7 +35,9 @@ function builder(table: string) {
     // Awaiting the builder directly (questions fetch, plain updates) resolves here.
     b.then = (resolve: (v: unknown) => void) =>
         resolve(
-            table === 'interview_questions'
+            table === 'interview_questions' && isUpdate
+                ? { data: null, error: state.failQuestionSave ? { message: 'boom' } : null }
+                : table === 'interview_questions'
                 ? { data: [{ id: Q1, question_text: 'q', category: 'technical', scoring_rubric: [] }], error: null }
                 : { data: null, error: null }
         );
@@ -37,7 +49,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 vi.mock('@/lib/ai/openai', () => ({ evaluateAnswer: (...a: unknown[]) => evaluateAnswer(...a) }));
 
-import { POST } from '@/app/api/interviews/[id]/submit/route';
+import { POST, PATCH } from '@/app/api/interviews/[id]/submit/route';
 
 function call(answers: unknown[]) {
     const req = new NextRequest('http://localhost/api/interviews/tok/submit', {
@@ -51,6 +63,8 @@ const ans = (id: string) => ({ question_id: id, answer: 'text', time_spent_secon
 describe('POST /api/interviews/[id]/submit', () => {
     beforeEach(() => {
         state.claimed = { id: 'int-1' };
+        state.failQuestionSave = false;
+        state.updates = [];
         evaluateAnswer.mockReset().mockResolvedValue({ score: 8, feedback: 'Good.', breakdown: [] });
     });
 
@@ -83,5 +97,49 @@ describe('POST /api/interviews/[id]/submit', () => {
         const res = await call([ans(Q1)]);
         expect(res.status).toBe(200);
         expect((await res.json()).overall_score).toBe(80);
+    });
+
+    it('stores a null score and null overall when every evaluation fails', async () => {
+        evaluateAnswer.mockRejectedValue(new Error('ai down'));
+        const res = await call([ans(Q1)]);
+        expect(res.status).toBe(200);
+        expect((await res.json()).overall_score).toBeNull();
+        const saved = state.updates.find((u) => u.table === 'interview_questions');
+        expect(saved?.payload.ai_score).toBeNull();
+        const final = state.updates.filter((u) => u.table === 'ai_interviews').pop();
+        expect(final?.payload).toMatchObject({ questions_answered: 0, overall_score: null, recommendation: null });
+    });
+
+    it('reverts the interview status when saving a question fails', async () => {
+        state.failQuestionSave = true;
+        const res = await call([ans(Q1)]);
+        expect(res.status).toBe(500);
+        const last = state.updates.filter((u) => u.table === 'ai_interviews').pop();
+        expect(last?.payload).toEqual({ status: 'in_progress' });
+    });
+});
+
+describe('PATCH /api/interviews/[id]/submit', () => {
+    beforeEach(() => {
+        state.failQuestionSave = false;
+        state.updates = [];
+    });
+
+    const patch = (body: Record<string, unknown>) =>
+        PATCH(
+            new NextRequest('http://localhost/api/interviews/tok/submit', {
+                method: 'PATCH',
+                body: JSON.stringify({ token: 'tok', question_id: Q1, answer: 'ok', time_spent_seconds: 5, ...body }),
+            }),
+            { params: Promise.resolve({ id: 'tok' }) }
+        );
+
+    it('rejects oversized answers and implausible time spent', async () => {
+        expect((await patch({ answer: 'x'.repeat(5001) })).status).toBe(400);
+        expect((await patch({ time_spent_seconds: 7201 })).status).toBe(400);
+    });
+
+    it('accepts a valid autosave', async () => {
+        expect((await patch({})).status).toBe(200);
     });
 });
