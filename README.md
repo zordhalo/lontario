@@ -22,7 +22,7 @@ Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript, Tailwind CSS and shad
 Prerequisites: Node 20+, pnpm 10, a Supabase project, an OpenAI API key.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 cp .env.example .env.local   # then fill in the required values
 pnpm dev
 ```
@@ -58,7 +58,7 @@ pnpm test           # unit tests (watch)
 pnpm test:coverage  # unit tests with coverage thresholds
 ```
 
-CI (`.github/workflows/test.yml`) runs typecheck, lint and the unit tests with coverage. The Playwright end-to-end specs in `e2e/` are not run in CI because they need a live Supabase project; run them locally with `pnpm test:e2e` against your own instance.
+CI (`.github/workflows/test.yml`) runs typecheck, lint and the unit tests with coverage. The Playwright end-to-end specs in `e2e/` are not run in CI because they need a live Supabase project; run `npx playwright install` once to fetch browsers, then run them locally with `pnpm test:e2e` against your own instance.
 
 ## Layout
 
