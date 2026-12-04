@@ -7,7 +7,8 @@
  *     first line of defense before we spend any backend cycles.
  *  2. Per-IP rate limit via the `apply` tier (handled by proxy.ts).
  *  3. Per-email rate limit (2/hour) — stops single-email abuse across IPs.
- *  4. Job existence + active gate.
+ *  4. Job existence + active gate, and resume_path must match
+ *     applications/<job_id>/<uuid>.(pdf|doc|docx) for that job.
  *  5. GitHub URL pre-validation: hits api.github.com/users/{username} with a
  *     3s timeout. 404 → 400 (invalid profile). 5xx / timeout → allow through
  *     (don't break apply flow on GitHub outages). This is the cost-DoS gate
@@ -32,6 +33,7 @@ import { verifyBotID } from "@/lib/security/botid";
 import { checkEmailRateLimit } from "@/lib/rate-limit";
 import { processAndScoreCandidate } from "@/lib/ai/scoring";
 import { sendApplicationReceivedEmail } from "@/lib/email/applications";
+import { isValidResumePath } from "@/lib/validation/resume-path";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -242,6 +244,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Job not available" },
         { status: 404 },
+      );
+    }
+
+    // 4b. resume_path must be one of our own upload paths for THIS job, so an
+    //     applicant cannot point resume_url at someone else's file.
+    if (body.resume_path && !isValidResumePath(body.resume_path, body.job_id)) {
+      return NextResponse.json(
+        { error: "Invalid resume path", code: "INVALID_RESUME_PATH" },
+        { status: 400 },
       );
     }
 
