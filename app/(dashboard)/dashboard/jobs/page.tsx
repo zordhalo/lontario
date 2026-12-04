@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { JobFilters } from "@/components/jobs/job-filters"
 import { JobCard } from "@/components/jobs/job-card"
 import { useJobs } from "@/hooks/use-jobs"
-import { normalizeJob } from "@/lib/mock-data"
+import { normalizeJob } from "@/lib/normalize"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function JobsPage() {

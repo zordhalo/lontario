@@ -8,7 +8,7 @@
  * The normalizer functions handle both directions, allowing components
  * to work with either format transparently.
  * 
- * @module lib/mock-data
+ * @module lib/normalize
  */
 
 // ============================================================

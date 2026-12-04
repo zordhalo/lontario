@@ -41,7 +41,7 @@ import {
 import { Progress } from "@/components/ui/progress"
 import { useArchiveJob, useUnarchiveJob } from "@/hooks/use-jobs"
 import { useToast } from "@/hooks/use-toast"
-import type { Job, StageCounts } from "@/lib/mock-data"
+import type { Job, StageCounts } from "@/lib/normalize"
 
 interface JobCardProps {
   job: Job

@@ -4,7 +4,7 @@ import { Briefcase, Clock, MapPin, Share2, Users } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
-import type { Job } from "@/lib/mock-data"
+import type { Job } from "@/lib/normalize"
 
 interface JobDetailsProps {
   job: Job

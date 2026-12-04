@@ -80,7 +80,7 @@ proxy.ts        auth gate and security headers
 - The hosted version that once existed is gone. Nothing here is deployed.
 - Interview email sending and the cron reminders depend on a configured Resend account and were not exercised end to end here.
 - Background scoring after an application may run with a client that does not satisfy RLS; verify it against your own database before relying on it.
-- Some dashboard types and helpers live in `lib/mock-data.ts` (types and normalizers only, no mock data is shown).
+- `lib/normalize.ts` holds the UI-side candidate and job types and the snake_case/camelCase normalizers; it contains no sample data.
 
 ## License
 

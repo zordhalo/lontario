@@ -47,7 +47,7 @@ import { ScheduleDialog } from "@/components/interview"
 import { useToast } from "@/hooks/use-toast"
 import { useDeleteCandidate, useCandidate } from "@/hooks/use-candidates"
 import { useMarkInterviewReviewed } from "@/hooks/use-dashboard"
-import type { Candidate } from "@/lib/mock-data"
+import type { Candidate } from "@/lib/normalize"
 import type { AIInterview } from "@/types"
 
 interface CandidatePanelProps {

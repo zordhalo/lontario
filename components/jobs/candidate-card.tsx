@@ -19,7 +19,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { AIScoreBadge } from "@/components/ai-score-badge"
-import type { Candidate } from "@/lib/mock-data"
+import type { Candidate } from "@/lib/normalize"
 
 interface CandidateCardProps {
   candidate: Candidate

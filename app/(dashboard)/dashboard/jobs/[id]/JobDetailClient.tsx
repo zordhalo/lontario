@@ -34,7 +34,7 @@ import { ScheduleDialog } from "@/components/interview/ScheduleDialog"
 import { useJob, useArchiveJob, useUnarchiveJob } from "@/hooks/use-jobs"
 import { useCandidates, useMoveCandidate, useInvalidateCandidates } from "@/hooks/use-candidates"
 import { useToast } from "@/hooks/use-toast"
-import { normalizeJob, normalizeCandidate, type Candidate, type CandidateStatus } from "@/lib/mock-data"
+import { normalizeJob, normalizeCandidate, type Candidate, type CandidateStatus } from "@/lib/normalize"
 import { cn } from "@/lib/utils"
 
 // Pipeline stage order for advancing candidates

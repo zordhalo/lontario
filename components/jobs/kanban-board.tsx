@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 
 import { CandidateCard } from "@/components/jobs/candidate-card"
-import type { Candidate } from "@/lib/mock-data"
+import type { Candidate } from "@/lib/normalize"
 import { cn } from "@/lib/utils"
 
 interface KanbanBoardProps {
