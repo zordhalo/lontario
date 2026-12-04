@@ -19,6 +19,7 @@
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
 import * as Sentry from "@sentry/nextjs";
+import { UNTRUSTED_DATA_RULE, untrusted } from "./untrusted";
 import {
   BudgetExceededError,
   checkBudgetOk,
@@ -182,7 +183,7 @@ QUESTION CATEGORIES:
 OUTPUT FORMAT:
 - Use structured JSON matching the schema
 - Group questions logically by category
-- Provide context explaining WHY each question matters for THIS candidate`;
+- Provide context explaining WHY each question matters for THIS candidate${UNTRUSTED_DATA_RULE}`;
 
 /**
  * Builds the user prompt for question generation with job and candidate context
@@ -223,14 +224,17 @@ function buildQuestionPrompt(
 - Description: ${job.description}
 
 CANDIDATE PROFILE:
-- Name: ${candidate.name}
+${untrusted(
+  "candidate_profile",
+  `- Name: ${candidate.name}
 - Source: ${candidate.source}
 - Bio: ${candidate.bio || "Not provided"}
 - Skills: ${candidate.skills.join(", ")}
 - Experience: 
 ${candidate.experience.map((e) => `  - ${e}`).join("\n")}
 - Notable Projects:
-${projectsText}
+${projectsText}`
+)}
 
 ANALYSIS:
 - Matching Skills: ${matchingSkills.length > 0 ? matchingSkills.join(", ") : "None directly matching"}
@@ -351,7 +355,7 @@ Generate follow-up questions that:
 1. Probe deeper into a specific aspect they mentioned
 2. Test understanding beyond surface-level knowledge
 3. Reveal how they think through edge cases or trade-offs
-4. Are natural and conversational (not confrontational)`;
+4. Are natural and conversational (not confrontational)${UNTRUSTED_DATA_RULE}`;
 
 /**
  * Generates an intelligent follow-up question based on candidate's answer
@@ -395,7 +399,8 @@ export async function generateFollowUpQuestion(
 
       const userPrompt = `ORIGINAL QUESTION: ${originalQuestion.question}
 
-CANDIDATE'S ANSWER: ${candidateAnswer}
+CANDIDATE'S ANSWER:
+${untrusted("candidate_answer", candidateAnswer)}
 
 JOB CONTEXT: 
 - Title: ${job.title}
@@ -458,7 +463,7 @@ FACTORS TO CONSIDER:
 3. Education Match (15% weight): Relevant degree/certifications
 4. Keywords Match (15% weight): Industry terminology, specific tools
 
-BE BALANCED: Acknowledge both strengths and concerns. Provide actionable insights.`;
+BE BALANCED: Acknowledge both strengths and concerns. Provide actionable insights.${UNTRUSTED_DATA_RULE}`;
 
 /**
  * Scores a candidate against a job's requirements
@@ -521,14 +526,17 @@ JOB REQUIREMENTS:
 - Description: ${job.description}
 
 CANDIDATE PROFILE:
-- Experience: ${candidate.years_of_experience || "Unknown"} years
+${untrusted(
+  "candidate_profile",
+  `- Experience: ${candidate.years_of_experience || "Unknown"} years
 - Skills: ${candidate.skills.join(", ")}
 - Education: ${candidate.education_level || "Unknown"}
 - Experience Highlights:
-${candidate.experience.slice(0, 5).map((e) => `  - ${e}`).join("\n")}
+${candidate.experience.slice(0, 5).map((e) => `  - ${e}`).join("\n")}`
+)}
 
 RESUME EXCERPT:
-${candidate.resume_text.slice(0, 2000)}
+${untrusted("resume_excerpt", candidate.resume_text.slice(0, 2000))}
 
 Evaluate this candidate's fit for the role.`;
 
@@ -581,7 +589,7 @@ RULES:
 5. For dates, use format "YYYY-MM" or "Present"
 6. Extract achievements and metrics from experience descriptions
 
-Be thorough and precise. Missing information is better than guessed information.`;
+Be thorough and precise. Missing information is better than guessed information.${UNTRUSTED_DATA_RULE}`;
 
 /**
  * Parses unstructured resume text into structured data
@@ -614,7 +622,7 @@ export async function parseResume(resumeText: string): Promise<ParsedResume> {
     },
     async () => {
       const openai = getOpenAIClient();
-      const userMsg = `Parse this resume:\n\n${resumeText}`;
+      const userMsg = `Parse this resume:\n\n${untrusted("resume", resumeText)}`;
       const maxOut = 2048;
       await assertBudget(
         AI_CONFIG.model,
@@ -687,7 +695,7 @@ SCORING (0-10):
 - 3-4: Weak answer, shows gaps in understanding
 - 0-2: Poor answer, does not address the question
 
-Evaluate each aspect of the scoring rubric and provide specific, actionable feedback.`;
+Evaluate each aspect of the scoring rubric and provide specific, actionable feedback.${UNTRUSTED_DATA_RULE}`;
 
 /**
  * Evaluates a candidate's interview answer against a scoring rubric
@@ -752,11 +760,12 @@ SCORING RUBRIC:
 ${rubricText}
 
 CANDIDATE'S ANSWER:
-${answer}
+${untrusted("candidate_answer", answer)}
 
 JOB CONTEXT: ${jobContext}
 
-CANDIDATE BACKGROUND: ${candidateBackground}
+CANDIDATE BACKGROUND:
+${untrusted("candidate_background", candidateBackground)}
 
 Evaluate this answer against each aspect of the scoring rubric.`;
 
