@@ -4,8 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // dynamic imports so each test sees a fresh module load with controlled env.
 
 describe('env module flags', () => {
-    beforeEach(() => vi.resetModules());
-    afterEach(() => vi.unstubAllEnvs());
+    beforeEach(() => { vi.resetModules(); });
+    afterEach(() => { vi.unstubAllEnvs(); });
 
     it('isTest is true in test environment', async () => {
         vi.stubEnv('NODE_ENV', 'test');
@@ -23,8 +23,8 @@ describe('env module flags', () => {
 });
 
 describe('requireEnv', () => {
-    beforeEach(() => vi.resetModules());
-    afterEach(() => vi.unstubAllEnvs());
+    beforeEach(() => { vi.resetModules(); });
+    afterEach(() => { vi.unstubAllEnvs(); });
 
     it('returns the value when the env var is set', async () => {
         // PROXYCURL_API_KEY has no min(1) constraint — safe to set to any string
@@ -49,8 +49,8 @@ describe('requireEnv', () => {
 });
 
 describe('warnDisabledInProd', () => {
-    beforeEach(() => vi.resetModules());
-    afterEach(() => vi.unstubAllEnvs());
+    beforeEach(() => { vi.resetModules(); });
+    afterEach(() => { vi.unstubAllEnvs(); });
 
     it('does nothing in non-production environments', async () => {
         vi.stubEnv('NODE_ENV', 'test');
