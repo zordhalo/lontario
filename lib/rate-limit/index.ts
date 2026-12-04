@@ -20,8 +20,7 @@ export type RateLimitTier =
   | "auth"
   | "ai"
   | "upload"
-  | "apply"
-  | "waitlist";
+  | "apply";
 
 interface TierConfig {
   limit: number;
@@ -35,7 +34,6 @@ export const RATE_LIMIT_CONFIG: Record<RateLimitTier, TierConfig> = {
   upload: { limit: 5, windowMs: 60_000 },
   // Wave 3 — public-API tiers (per-IP)
   apply: { limit: 3, windowMs: 60_000 },
-  waitlist: { limit: 5, windowMs: 60_000 },
 };
 
 /**
@@ -43,9 +41,8 @@ export const RATE_LIMIT_CONFIG: Record<RateLimitTier, TierConfig> = {
  * {@link checkEmailRateLimit} so a single email can't be abused across
  * many IPs. Windows are deliberately longer than the per-IP windows.
  */
-const EMAIL_RATE_LIMIT_CONFIG: Record<"apply" | "waitlist", TierConfig> = {
+const EMAIL_RATE_LIMIT_CONFIG: Record<"apply", TierConfig> = {
   apply: { limit: 2, windowMs: 60 * 60_000 }, // 2 / hour per email
-  waitlist: { limit: 1, windowMs: 60 * 60_000 }, // 1 / hour per email
 };
 
 export interface RateLimitResult {
@@ -80,7 +77,7 @@ export function getTierForPath(pathname: string): RateLimitTier | null {
   }
 
   // Interview submit is AI-tier (makes multiple OpenAI calls)
-  if (/^\/api\/interviews\/[^/]+\/submit$/.test(pathname)) {
+  if (/^\/api\/interviews\/[^/]+\/submit\/?$/.test(pathname)) {
     return "ai";
   }
 
@@ -91,10 +88,6 @@ export function getTierForPath(pathname: string): RateLimitTier | null {
     pathname === "/api/public/resume-upload-url"
   ) {
     return "apply";
-  }
-
-  if (pathname === "/api/waitlist") {
-    return "waitlist";
   }
 
   // Default tier for all other API routes
@@ -260,10 +253,10 @@ export function _resetLimiter() {
 }
 
 // ============================================================
-// Per-email rate limiters (Wave 3 — public apply / waitlist)
+// Per-email rate limiters (public apply)
 // ============================================================
 
-type EmailTier = "apply" | "waitlist";
+type EmailTier = "apply";
 
 /**
  * Lazily-built per-email limiters. Separate Upstash Ratelimit instances
@@ -292,14 +285,6 @@ function getEmailLimiters() {
           `${EMAIL_RATE_LIMIT_CONFIG.apply.windowMs}ms`
         ),
         prefix: "rl:email:apply",
-      }),
-      waitlist: new Ratelimit({
-        redis,
-        limiter: Ratelimit.slidingWindow(
-          EMAIL_RATE_LIMIT_CONFIG.waitlist.limit,
-          `${EMAIL_RATE_LIMIT_CONFIG.waitlist.windowMs}ms`
-        ),
-        prefix: "rl:email:waitlist",
       }),
     };
     _emailLimiters = { upstash, memory: null };

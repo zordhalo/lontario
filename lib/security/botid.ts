@@ -1,7 +1,7 @@
 /**
  * @fileoverview Vercel BotID verification helper.
  *
- * Adds a server-side bot check to public endpoints (apply, waitlist,
+ * Adds a server-side bot check to public endpoints (apply,
  * resume-upload-url). The browser-side BotID script injects a token; we
  * verify it against Vercel's BotID endpoint here before doing any expensive
  * work (especially OpenAI calls).

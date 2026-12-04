@@ -11,7 +11,6 @@
 
 const PUBLIC_API_PREFIXES = [
   "/api/public",
-  "/api/waitlist",
   "/api/auth",
   "/api/cron", // has its own secret check inside the handler
 ] as const;

@@ -4,7 +4,6 @@ import { isPublicApi } from "@/lib/security/public-api";
 describe("isPublicApi", () => {
   it.each([
     "/api/public/apply",
-    "/api/waitlist",
     "/api/cron/interview-reminders",
     "/api/interviews/3f1c2a9e-0000-4000-8000-000000000000/start",
     "/api/interviews/3f1c2a9e-0000-4000-8000-000000000000/submit",

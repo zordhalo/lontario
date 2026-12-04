@@ -33,7 +33,7 @@ RLS is enabled on every table. Access is decided by `public.is_recruiter()`, a `
 | `ai_interviews` | none | none | full access |
 | `interview_questions`, `pregenerated_questions` | none | none | full access |
 | `profiles` | none | read and update own row (role locked) | own row |
-| `waitlist` | none (written by the server with the service role) | none | read |
+| `waitlist` | none | none | read (legacy table, no longer written by the app) |
 
 Profile INSERT and DELETE have no policy for client roles. Inserts happen through the signup trigger; anything else uses the service role.
 

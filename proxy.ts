@@ -28,7 +28,7 @@
  *     /settings, /profile
  *
  *   Public APIs (no recruiter session check; rate-limited):
- *     /api/public/*, /api/waitlist, /api/auth/*, /api/cron/*, and the
+ *     /api/public/*, /api/auth/*, /api/cron/*, and the
  *     token-gated /api/interviews/<token>/{start,submit} (see lib/security/public-api.ts)
  *
  *   All other /api/* requires a recruiter session via getUser().
