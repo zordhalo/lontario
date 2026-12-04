@@ -19,7 +19,7 @@
  */
 
 import { Resend } from "resend";
-import { env } from "@/lib/env";
+import { env, resolveEmailFrom } from "@/lib/env";
 import { getApplicationReceivedTemplate } from "./templates/application-received";
 import { getNewApplicationNotificationTemplate } from "./templates/new-application-notification";
 
@@ -137,6 +137,9 @@ export async function sendApplicationReceivedEmail(
     return { ok: false, error: "email_disabled" };
   }
 
+  const from = resolveEmailFrom();
+  if (!from) return { ok: false, error: "email_from_unset" };
+
   const { subject, html, text } = getApplicationReceivedTemplate({
     fullName: input.fullName,
     jobTitle: input.jobTitle,
@@ -145,7 +148,7 @@ export async function sendApplicationReceivedEmail(
   const client = getClient();
   const result = await sendWithTimeout(() =>
     client.emails.send({
-      from: env.EMAIL_FROM,
+      from,
       to: input.to,
       replyTo: replyTo(),
       subject,
@@ -201,6 +204,9 @@ export async function sendNewApplicationNotification(
     return { ok: false, error: "recruiter_inbox_unset" };
   }
 
+  const from = resolveEmailFrom();
+  if (!from) return { ok: false, error: "email_from_unset" };
+
   const { subject, html, text } = getNewApplicationNotificationTemplate({
     fullName: input.fullName,
     email: input.email,
@@ -214,7 +220,7 @@ export async function sendNewApplicationNotification(
   const client = getClient();
   const result = await sendWithTimeout(() =>
     client.emails.send({
-      from: env.EMAIL_FROM,
+      from,
       to: inbox,
       replyTo: input.email,
       subject,

@@ -58,3 +58,25 @@ describe('warnDisabledInProd', () => {
         expect(() => warnDisabledInProd('my-feature', ['SOME_KEY'])).not.toThrow();
     });
 });
+
+describe('resolveEmailFrom', () => {
+    beforeEach(() => { vi.resetModules(); });
+
+    it('falls back to the sandbox sender outside production', async () => {
+        const { resolveEmailFrom } = await import('@/lib/env');
+        expect(resolveEmailFrom(undefined, false)).toContain('@resend.dev');
+        expect(resolveEmailFrom('Me <me@example.com>', false)).toBe('Me <me@example.com>');
+    });
+
+    it('refuses a missing or @resend.dev sender in production', async () => {
+        const { resolveEmailFrom } = await import('@/lib/env');
+        expect(resolveEmailFrom(undefined, true)).toBeNull();
+        expect(resolveEmailFrom('Lontario <onboarding@resend.dev>', true)).toBeNull();
+        expect(resolveEmailFrom('onboarding@resend.dev', true)).toBeNull();
+    });
+
+    it('accepts a verified-domain sender in production', async () => {
+        const { resolveEmailFrom } = await import('@/lib/env');
+        expect(resolveEmailFrom('Lontario <jobs@example.com>', true)).toBe('Lontario <jobs@example.com>');
+    });
+});

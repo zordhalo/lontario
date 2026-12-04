@@ -9,7 +9,7 @@
  */
 
 import { Resend } from "resend";
-import { env } from "@/lib/env";
+import { env, resolveEmailFrom } from "@/lib/env";
 import { getWaitlistConfirmationTemplate } from "./templates/waitlist-confirmation";
 
 const SEND_TIMEOUT_MS = 10_000;
@@ -64,6 +64,9 @@ export async function sendWaitlistConfirmation(
     return { ok: false, error: "email_disabled" };
   }
 
+  const from = resolveEmailFrom();
+  if (!from) return { ok: false, error: "email_from_unset" };
+
   const { subject, html, text } = getWaitlistConfirmationTemplate();
   const client = getClient();
 
@@ -71,7 +74,7 @@ export async function sendWaitlistConfirmation(
   try {
     const result = await Promise.race([
       client.emails.send({
-        from: env.EMAIL_FROM,
+        from,
         to: input.to,
         replyTo: replyTo(),
         subject,
