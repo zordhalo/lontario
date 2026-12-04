@@ -14,16 +14,16 @@
 --     candidates.question_generation_status, jobs.is_archived,
 --     ai_interviews scheduling and review columns, profiles.organization_id)
 --     are deliberately NOT here; the migrations add them.
---   * pregenerated_questions is created by 20260130_add_pregenerated_questions.sql.
+--   * pregenerated_questions is created by 20260130000500_add_pregenerated_questions.sql.
 --   * The user_role enum and profiles.role are created here, not left to
---     20260203_update_user_roles.sql. That file sorts AFTER 20260203_001 and
---     _002 (which already reference user_role), so on a fresh database the
+--     20260203000300_update_user_roles.sql. That file sorts AFTER 20260203000100 and
+--     20260203000200 (which already reference user_role), so on a fresh database the
 --     enum has to exist first. update_user_roles.sql is guarded and becomes a no-op
 --     for the type and column conversion.
---   * ai_interviews.status has no CHECK here; 20260130_add_interview_scheduling.sql
+--   * ai_interviews.status has no CHECK here; 20260130000300_add_interview_scheduling.sql
 --     adds it.
 --   * Foreign keys on profiles.id and jobs.created_by exist here because
---     20260130_remove_profile_fk_for_mvp.sql drops them and 20260504_002 re-adds them.
+--     20260130000600_remove_profile_fk_for_mvp.sql drops them and 20260504000200 re-adds them.
 --
 -- What could NOT be inferred (verify against your own project before relying on it):
 --   * Exact original CHECK constraints, indexes and column order.

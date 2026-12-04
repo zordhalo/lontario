@@ -6,28 +6,28 @@
 --              (no CREATE TABLE here); every statement is idempotent so a
 --              second run is a no-op.
 --
--- Pre-launch audit findings addressed:
---   BLOCKER-S "profiles.id FK to auth.users is dropped"  -> restored below
---   BLOCKER-S "jobs.created_by FK / NOT NULL dropped"    -> restored (+ NOT NULL)
---   HIGH-S "Missing index on candidates.job_id"          -> idx_candidates_job_id
---   HIGH-S "No UNIQUE(candidates.job_id, lower(email))"  -> unique partial index
---   HIGH-S "Missing index on jobs.status"                -> idx_jobs_status
---   HIGH-S "Missing indexes on candidate_activities"     -> idx_activities_*
---   HIGH-S "No FK on ai_interviews.reviewed_by"          -> FK added
---   HIGH-S "No NOT NULL on critical user-supplied fields"-> SET NOT NULL block
---   HIGH-S "No length / format CHECK constraints"        -> length CHECKs
---   HIGH-S "Stage / role / status not enforced"          -> enum CHECKs
---   MED-S  "No index on ai_interviews.access_token"      -> UNIQUE index
---   MED-S  "candidate_activities.performed_by has no FK" -> FK SET NULL
---   HIGH-M "FK constraints on core tables not asserted"  -> child-table FKs
+-- Gaps closed by this migration:
+--   "profiles.id FK to auth.users is dropped"  -> restored below
+--   "jobs.created_by FK / NOT NULL dropped"    -> restored (+ NOT NULL)
+--   "Missing index on candidates.job_id"          -> idx_candidates_job_id
+--   "No UNIQUE(candidates.job_id, lower(email))"  -> unique partial index
+--   "Missing index on jobs.status"                -> idx_jobs_status
+--   "Missing indexes on candidate_activities"     -> idx_activities_*
+--   "No FK on ai_interviews.reviewed_by"          -> FK added
+--   "No NOT NULL on critical user-supplied fields"-> SET NOT NULL block
+--   "No length / format CHECK constraints"        -> length CHECKs
+--   "Stage / role / status not enforced"          -> enum CHECKs
+--   "No index on ai_interviews.access_token"      -> UNIQUE index
+--   "candidate_activities.performed_by has no FK" -> FK SET NULL
+--   "FK constraints on core tables not asserted"  -> child-table FKs
 --
 -- Intentionally deferred (out of scope for this defensive migration):
 --   - RLS policy changes (handled by w2-rls-singleuser)
 --   - total_applicants / active_candidates counter trigger (deferred — needs
---     a separate carefully-tested migration with backfill; see audit MED-M)
---   - profile_id linkage on candidates (audit MED-S — schema-shape change)
---   - avatars storage policy fix (audit HIGH-S — storage policy work)
---   - pgTAP test conversion (audit MED-S)
+--     a separate carefully-tested migration with backfill)
+--   - profile_id linkage on candidates (schema-shape change)
+--   - avatars storage policy fix (storage policy work)
+--   - pgTAP test conversion
 --
 -- Patterns:
 --   * Every FK/constraint uses DO $$ EXCEPTION WHEN duplicate_object THEN NULL.
@@ -42,7 +42,7 @@ BEGIN;
 -- ===========================================================================
 
 -- profiles.id -> auth.users.id (CASCADE on user delete)
--- BLOCKER-S #5 from the pre-launch audit
+-- profiles.id FK to auth.users
 DO $$
 BEGIN
   ALTER TABLE profiles
@@ -55,7 +55,7 @@ EXCEPTION
 END $$;
 
 -- jobs.created_by -> profiles.id (RESTRICT — recruiter cannot be deleted while jobs exist)
--- BLOCKER-S #3 / audit fix uses SET NULL, but this migration uses RESTRICT.
+-- jobs.created_by uses RESTRICT here (not SET NULL) so a recruiter with jobs cannot be deleted silently.
 DO $$
 BEGIN
   ALTER TABLE jobs
@@ -69,7 +69,6 @@ END $$;
 
 -- ai_interviews.reviewed_by -> profiles.id (SET NULL so deleting a reviewer
 -- profile does not destroy the interview history).
--- HIGH-S from wave1
 DO $$
 BEGIN
   ALTER TABLE ai_interviews
@@ -82,7 +81,6 @@ EXCEPTION
 END $$;
 
 -- candidate_activities.performed_by -> profiles.id (SET NULL)
--- MED-S from wave1
 DO $$
 BEGIN
   IF to_regclass('public.candidate_activities') IS NOT NULL THEN
@@ -98,7 +96,7 @@ BEGIN
   END IF;
 END $$;
 
--- Child-table FKs (HIGH-M from wave1) — defensive: only added if missing.
+-- Child-table FKs — defensive: only added if missing.
 -- candidates.job_id -> jobs.id ON DELETE CASCADE
 DO $$
 BEGIN
@@ -168,7 +166,7 @@ BEGIN
 END $$;
 
 -- ===========================================================================
--- 2. NOT NULL on critical user-supplied fields (HIGH-S)
+-- 2. NOT NULL on critical user-supplied fields
 -- ===========================================================================
 
 DO $$
@@ -205,7 +203,7 @@ BEGIN
 END $$;
 
 -- ===========================================================================
--- 3. Length / format CHECK constraints (HIGH-S)
+-- 3. Length / format CHECK constraints
 -- ===========================================================================
 
 DO $$
@@ -268,7 +266,7 @@ BEGIN
 END $$;
 
 -- ===========================================================================
--- 4. Enum-style CHECK constraints (HIGH-S)
+-- 4. Enum-style CHECK constraints
 --    ai_interviews.status already has one (20260130_add_interview_scheduling.sql:37-49).
 --    candidates.question_generation_status already has one (pregenerated_questions migration).
 -- ===========================================================================
@@ -311,18 +309,17 @@ END $$;
 
 -- UNIQUE (job_id, lower(email)) on candidates — partial, excludes archived so a
 -- recruiter who archives a candidate can still receive a re-application.
--- HIGH-S from wave1
 CREATE UNIQUE INDEX IF NOT EXISTS idx_candidates_job_email_unique
   ON candidates (job_id, lower(email))
   WHERE is_archived = false;
 
--- UNIQUE on ai_interviews.access_token — MED-S from wave1
+-- UNIQUE on ai_interviews.access_token
 CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_interviews_access_token
   ON ai_interviews (access_token)
   WHERE access_token IS NOT NULL;
 
 -- ===========================================================================
--- 6. Performance indexes (HIGH-S)
+-- 6. Performance indexes
 -- ===========================================================================
 
 CREATE INDEX IF NOT EXISTS idx_candidates_job_id

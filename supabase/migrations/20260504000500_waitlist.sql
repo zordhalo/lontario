@@ -10,8 +10,8 @@
 --
 -- Access model:
 --   * anon / authenticated: NO direct access (insert, select, update, delete).
---   * The `/api/waitlist` route uses createAdminClient (service-role) to
---     INSERT — bypasses RLS.
+--   * Writes were done server-side with the service-role client (bypasses RLS).
+--     The waitlist endpoint has since been removed; this table is legacy.
 --   * The single recruiter (is_recruiter()) can SELECT rows for triage.
 --   * No UPDATE or DELETE policies — rows are immutable from the app layer.
 --

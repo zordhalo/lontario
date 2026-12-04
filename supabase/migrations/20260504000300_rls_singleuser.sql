@@ -10,12 +10,11 @@
 -- `recruiter` role. All other access is either anonymous (public
 -- job board only) or via service-role from hardened API routes.
 --
--- Addresses Audit audit findings in
--- the pre-launch database/RLS audit:
---   - BLOCKER: profiles INSERT policy was WITH CHECK (true) — let
+-- Fixes these RLS gaps:
+--   - profiles INSERT policy was WITH CHECK (true) — let
 --     any newly signed up user write a profile row with any role
 --     (self-promotion to admin).
---   - BLOCKER: jobs INSERT never pinned created_by = auth.uid().
+--   - jobs INSERT never pinned created_by = auth.uid().
 --   - HIGH:    user_owns_job() fell back to "any recruiter" when
 --     created_by IS NULL.
 --   - HIGH:    No INSERT policy on interview_questions /
@@ -76,13 +75,13 @@ GRANT EXECUTE ON FUNCTION public.is_recruiter() TO anon, authenticated, service_
 GRANT EXECUTE ON FUNCTION public.is_authenticated_recruiter() TO anon, authenticated, service_role;
 
 COMMENT ON FUNCTION public.is_recruiter() IS
-'Single-recruiter RLS helper: true iff auth.uid() owns a profile with role=recruiter. Audit fix for unscoped role checks.';
+'Single-recruiter RLS helper: true iff auth.uid() owns a profile with role=recruiter.';
 
 
 -- ============================================================
 -- PROFILES
 -- ============================================================
--- Audit BLOCKER: prior INSERT policy was WITH CHECK (true),
+-- Fix: prior INSERT policy was WITH CHECK (true),
 -- letting any authenticated user write any profile row including
 -- role=admin. New rules:
 --   - SELECT/UPDATE: only the row owner (auth.uid() = id)
@@ -124,7 +123,7 @@ CREATE POLICY "Profile owner can update"
 -- handle_new_user() trigger runs as SECURITY DEFINER (postgres
 -- owner) and bypasses RLS, so signup still works. Service role
 -- also bypasses RLS. Intentionally NO `CREATE POLICY ... INSERT`
--- here — this closes the BLOCKER from the pre-launch audit.
+-- here — this closes that gap.
 
 -- DELETE: no policy. Service role only.
 
@@ -132,8 +131,8 @@ CREATE POLICY "Profile owner can update"
 -- ============================================================
 -- JOBS
 -- ============================================================
--- Audit BLOCKER: INSERT did not pin created_by.
--- Audit HIGH:    user_owns_job() fell back to "any recruiter".
+-- Fix: INSERT did not pin created_by.
+-- Fix:    user_owns_job() fell back to "any recruiter".
 -- New rules:
 --   - SELECT (anon + authenticated):  status='active' AND not archived
 --   - All other ops: recruiter only, no created_by gymnastics
@@ -188,7 +187,7 @@ CREATE POLICY "Recruiter can delete jobs"
 -- ============================================================
 -- CANDIDATES
 -- ============================================================
--- Audit HIGH: "Anyone can apply to jobs" allowed anon INSERT with
+-- Fix: "Anyone can apply to jobs" allowed anon INSERT with
 -- WITH CHECK (true) — no validation of job existence, no email
 -- normalization, no rate limiting. a later change hardens the public
 -- /apply endpoint to run with service-role behind validation +
@@ -274,7 +273,7 @@ CREATE POLICY "Recruiter can delete interviews"
 -- ============================================================
 -- INTERVIEW_QUESTIONS
 -- ============================================================
--- Audit HIGH: Candidate UPDATE was unbounded — a candidate could
+-- Fix: Candidate UPDATE was unbounded — a candidate could
 -- overwrite scoring fields (score, feedback) via their interview
 -- token session. Fix: revoke candidate UPDATE entirely at the RLS
 -- layer (recruiter-only), and let the token-auth API route use
@@ -299,7 +298,7 @@ CREATE POLICY "Recruiter can view interview questions"
   TO authenticated
   USING (public.is_recruiter());
 
--- Audit HIGH fix: explicit INSERT policy (previously implicit
+-- Fix: explicit INSERT policy (previously implicit
 -- service-role only — making the intent explicit prevents
 -- accidental future GRANTs from opening a hole).
 CREATE POLICY "Recruiter can insert interview questions"
@@ -322,7 +321,7 @@ CREATE POLICY "Recruiter can delete interview questions"
 -- ============================================================
 -- PREGENERATED_QUESTIONS (conditional — table may not exist)
 -- ============================================================
--- Audit HIGH: No INSERT policy. Now recruiter-only across the
+-- Fix: No INSERT policy. Now recruiter-only across the
 -- board; background job uses service-role.
 
 DO $$
@@ -500,7 +499,7 @@ COMMENT ON POLICY "Public can view active jobs" ON jobs IS
 'Single-recruiter MVP: anon + authenticated may read only active, non-archived jobs (public job board).';
 
 COMMENT ON POLICY "Recruiter can insert jobs" ON jobs IS
-'Audit BLOCKER fix: requires is_authenticated_recruiter() AND pins created_by = auth.uid().';
+'requires is_authenticated_recruiter() AND pins created_by = auth.uid().';
 
 COMMENT ON POLICY "Profile owner can update" ON profiles IS
-'Audit BLOCKER fix: WITH CHECK prevents the owner from escalating their own role (new role must equal existing role).';
+'WITH CHECK prevents the owner from escalating their own role (new role must equal existing role).';
