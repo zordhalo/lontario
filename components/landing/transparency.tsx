@@ -2,45 +2,29 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { Eye, GitBranch, FileCode, Scale, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const comparisonData = [
-  { 
-    feature: "Matching algorithm", 
-    blackBox: "Proprietary", 
-    blackBoxTooltip: "Translation: 'We don't know either'",
-    transparent: "Embeddings + cosine similarity" 
+  {
+    feature: "Candidate scoring",
+    detail: "One structured GPT-4o call per candidate. No embeddings or vector search.",
   },
-  { 
-    feature: "Scoring models", 
-    blackBox: "AI-powered", 
-    blackBoxTooltip: "Just vibes, probably",
-    transparent: "Weighted rubric in JSON" 
+  {
+    feature: "Weights",
+    detail: "Stated in the scoring system prompt (40/30/15/15) and applied by the model.",
   },
-  { 
-    feature: "Bias mitigation", 
-    blackBox: "Handled internally", 
-    blackBoxTooltip: "We put it in the terms of service",
-    transparent: "Documented limitations" 
+  {
+    feature: "Output",
+    detail: "JSON validated against Zod schemas before anything is stored.",
   },
-  { 
-    feature: "Learning system", 
-    blackBox: "Self-improving", 
-    blackBoxTooltip: "It trains on your data (surprise!)",
-    transparent: "Static prompts you control" 
+  {
+    feature: "Learning",
+    detail: "None. Static prompts, no fine-tuning on candidate data.",
   },
-  { 
-    feature: "Source code", 
-    blackBox: "Closed", 
-    blackBoxTooltip: "Trust us, it's very impressive",
-    transparent: "MIT licensed" 
+  {
+    feature: "Source code",
+    detail: "MIT licensed.",
   },
 ];
 
@@ -58,12 +42,12 @@ const transparencyCards = [
   {
     icon: FileCode,
     title: "Learn How It Works",
-    description: "Designed to teach, not just impress. Every feature includes documentation explaining the technical decisions behind it.",
+    description: "AI responses are validated against Zod schemas, daily spend is capped by a budget guard, and the scoring and budget logic have unit tests.",
   },
   {
     icon: Scale,
     title: "Honest Limitations",
-    description: "We document where we cut corners, what doesn't scale, and why. Because knowing limitations is as valuable as knowing capabilities.",
+    description: "The README lists what is not built: no PDF text extraction, no invite emails, and parts of the dashboard still read mock data.",
   },
 ];
 
@@ -71,19 +55,18 @@ export function Transparency() {
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
 
   return (
-    <TooltipProvider delayDuration={200}>
       <section id="transparency" className="py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="text-center mb-16">
             <Badge className="mb-4 bg-accent/10 text-accent border-accent/20 hover:bg-accent/20">
-              What makes us different
+              How it is built
             </Badge>
             <h2 className="text-3xl sm:text-4xl font-bold text-foreground">
-              100% Transparent by Design
+              Readable by design
             </h2>
             <p className="mt-4 text-muted-foreground max-w-2xl mx-auto">
-              While other AI recruiting platforms present AI as a mysterious black box, 
-              Lontario makes everything visible. Because &ldquo;AI-powered&rdquo; shouldn&apos;t mean &ldquo;trust us.&rdquo;
+              The prompts, scoring weights and schemas are plain code in the repo, so you can
+              see exactly what the AI is asked to do.
             </p>
           </div>
 
@@ -122,22 +105,21 @@ export function Transparency() {
               <div className="sticky top-24 space-y-6">
                 <div className="p-6 rounded-2xl bg-card border border-border">
                   <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
-                    Black Box vs Transparent
+                    How scoring works
                     <Sparkles className="h-4 w-4 text-accent" />
                   </h3>
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
                         <tr className="border-b border-border">
-                          <th className="text-left text-sm font-medium text-muted-foreground pb-3">Feature</th>
-                          <th className="text-left text-sm font-medium text-muted-foreground pb-3">Others</th>
-                          <th className="text-left text-sm font-medium text-accent pb-3">Lontario</th>
+                          <th className="text-left text-sm font-medium text-muted-foreground pb-3">Topic</th>
+                          <th className="text-left text-sm font-medium text-accent pb-3">In Lontario</th>
                         </tr>
                       </thead>
                       <tbody className="text-sm">
                         {comparisonData.map((row, index) => (
-                          <tr 
-                            key={index} 
+                          <tr
+                            key={row.feature}
                             className={cn(
                               "border-b border-border last:border-0 transition-colors",
                               hoveredRow === index && "bg-muted/50"
@@ -145,59 +127,33 @@ export function Transparency() {
                             onMouseEnter={() => setHoveredRow(index)}
                             onMouseLeave={() => setHoveredRow(null)}
                           >
-                            <td className="py-4 text-foreground font-medium">{row.feature}</td>
-                            <td className="py-4">
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="text-muted-foreground cursor-help border-b border-dashed border-muted-foreground/30">
-                                    {row.blackBox}
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="bg-card border border-border">
-                                  <p className="text-muted-foreground">{row.blackBoxTooltip}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </td>
-                            <td className={cn(
-                              "py-4 text-accent font-medium transition-all",
-                              hoveredRow === index && "text-glow"
-                            )}>
-                              {row.transparent}
-                            </td>
+                            <td className="py-4 pr-4 text-foreground font-medium">{row.feature}</td>
+                            <td className="py-4 text-muted-foreground">{row.detail}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  {/* Footnote */}
-                  <p className="text-xs text-muted-foreground/50 mt-4 text-right">
-                    Table accuracy: ±100%
-                  </p>
                 </div>
 
-                {/* Real Mission card */}
+                {/* About card */}
                 <div className="p-6 rounded-2xl bg-gradient-to-br from-accent/10 to-accent/5 border border-accent/20 hover:border-accent/40 transition-colors">
                   <div className="flex items-center gap-2 mb-2">
                     <div className="h-6 w-6 rounded-lg bg-accent/20 flex items-center justify-center">
-                      <span className="text-accent text-xs font-bold">!</span>
+                      <span className="text-accent text-xs font-bold">i</span>
                     </div>
-                    <h4 className="font-semibold text-foreground">Real Mission</h4>
+                    <h4 className="font-semibold text-foreground">About this project</h4>
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Get a job at Contrario (or a similar company) by demonstrating we can build 
-                    their core product features from scratch. If you&apos;re hiring, this is the portfolio piece.
+                    Lontario is a portfolio build of an AI recruiting pipeline: résumé parsing,
+                    candidate scoring, interview generation and a Kanban board. It is not a hosted product,
+                    and the scores it produces are advisory.
                   </p>
-                  <div className="mt-4 pt-4 border-t border-accent/20">
-                    <p className="text-xs text-accent font-medium">
-                      Seriously, hire me →
-                    </p>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </section>
-    </TooltipProvider>
   );
 }

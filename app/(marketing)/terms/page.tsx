@@ -31,7 +31,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">What you can do</h2>
             <p className="mt-3">
-              You can browse open roles, apply to any of them, and join the waitlist. The
+              You can browse open roles, and apply to any of them. The
               information you submit is used to evaluate your application and to contact you about
               it. See the{" "}
               <Link

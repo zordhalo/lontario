@@ -39,7 +39,7 @@ export default function PrivacyPage() {
             <h2 className="text-xl font-semibold text-foreground">What we collect</h2>
             <ul className="mt-3 list-disc pl-6 space-y-2">
               <li>
-                <strong>Email address</strong> — when you join the waitlist or apply to a job.
+                <strong>Email address</strong> — when you apply to a job.
               </li>
               <li>
                 <strong>Application details</strong> — name, contact info, resume/links, and
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">Why we collect it</h2>
             <p className="mt-3">
-              To evaluate your job application, to email you back about the waitlist, and to keep
+              To evaluate your job application, and to keep
               the site from falling over. That&apos;s it. We do not sell your data, we don&apos;t
               run ad trackers on this site, and we don&apos;t share what you submit with anyone
               outside Lontario.
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">How long we keep it</h2>
             <p className="mt-3">
-              Waitlist emails: until you ask us to remove them. Job applications: kept for as long
+              Job applications: kept for as long
               as the role is open, plus a reasonable window after, in case we want to revisit. Ask
               us to delete your data at any time and we will.
             </p>

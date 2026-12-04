@@ -96,16 +96,6 @@ export default async function PublicJobsPage() {
             <p className="text-base font-medium text-foreground">
               No openings right now.
             </p>
-            <p className="text-sm text-muted-foreground">
-              Want a heads-up when something opens?{" "}
-              <Link
-                href="/#waitlist"
-                className="font-medium text-accent underline-offset-4 hover:underline"
-              >
-                Join the waitlist
-              </Link>
-              .
-            </p>
           </CardContent>
         </Card>
       ) : (
