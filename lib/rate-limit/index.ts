@@ -32,7 +32,7 @@ export const RATE_LIMIT_CONFIG: Record<RateLimitTier, TierConfig> = {
   auth: { limit: 5, windowMs: 60_000 },
   ai: { limit: 10, windowMs: 60_000 },
   upload: { limit: 5, windowMs: 60_000 },
-  // Wave 3 — public-API tiers (per-IP)
+  // Public-API tiers (per-IP)
   apply: { limit: 3, windowMs: 60_000 },
 };
 
@@ -81,7 +81,7 @@ export function getTierForPath(pathname: string): RateLimitTier | null {
     return "ai";
   }
 
-  // Wave 3 — public apply flow. Resume-upload-url shares the apply tier
+  // Public apply flow. Resume-upload-url shares the apply tier
   // so attackers can't burn signed URLs faster than they can apply.
   if (
     pathname === "/api/public/apply" ||
