@@ -314,10 +314,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Evaluate in concurrent batches to keep total time well under maxDuration.
     for (let i = 0; i < known.length; i += EVALUATION_BATCH_SIZE) {
       const batch = known.slice(i, i + EVALUATION_BATCH_SIZE);
-      const saved = await Promise.all(
+      // allSettled: an unexpected throw counts as a failed save, so the claim is still released.
+      const settled = await Promise.allSettled(
         batch.map(({ answer, question }) => processAnswer(answer, question))
       );
-      if (saved.includes(false)) {
+      if (settled.some((r) => r.status === "rejected" || r.value === false)) {
         await releaseClaim();
         return NextResponse.json(
           { error: "Failed to save interview results", code: "DATABASE_ERROR" },
@@ -325,6 +326,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         );
       }
     }
+
+    // Batches finish in completion order; restore question order so the
+    // capped strengths/concerns lists are deterministic.
+    const order = new Map(known.map(({ answer }, i) => [answer.question_id, i]));
+    evaluationResults.sort(
+      (a, b) => (order.get(a.question_id) ?? 0) - (order.get(b.question_id) ?? 0)
+    );
 
     // Overall score: average of the evaluated questions, scaled 0-10 -> 0-100.
     // Null when no answer could be evaluated.
