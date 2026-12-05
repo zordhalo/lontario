@@ -3,16 +3,11 @@ import { generateInterviewQuestions } from "@/lib/ai/openai";
 import {
   JobDescription,
   CandidateProfile,
-  GeneratedQuestion,
 } from "@/types";
 import { authErrorResponse, requireRecruiter } from "@/lib/supabase/auth-helpers";
 
-// NOTE for w3-ai-cost-controls: `lib/ai/scoring.ts:processAndScoreCandidate`
-// invokes this endpoint via an in-process HTTP fetch from the public apply
-// flow (which has no recruiter session). Once this route requires a
-// recruiter session, that self-fetch will start failing. The scoring
-// pipeline should call the underlying helper directly instead of going back
-// out through HTTP.
+// Recruiter-only. The public apply flow does not call this route; scoring
+// generates questions in-process via `pregenerateQuestionsInline`.
 
 /**
  * POST /api/candidates/[id]/pregenerate-questions

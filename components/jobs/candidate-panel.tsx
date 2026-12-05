@@ -12,9 +12,7 @@ import {
   Globe,
   Linkedin,
   Loader2,
-  Mail,
   Trash2,
-  X,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -49,7 +47,7 @@ import { ScheduleDialog } from "@/components/interview"
 import { useToast } from "@/hooks/use-toast"
 import { useDeleteCandidate, useCandidate } from "@/hooks/use-candidates"
 import { useMarkInterviewReviewed } from "@/hooks/use-dashboard"
-import type { Candidate } from "@/lib/mock-data"
+import type { Candidate } from "@/lib/normalize"
 import type { AIInterview } from "@/types"
 
 interface CandidatePanelProps {
@@ -349,13 +347,17 @@ export function CandidatePanel({
                   {/* Score and Recommendation */}
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Interview Score</span>
-                    <span className={cn(
-                      "text-lg font-semibold",
-                      (interview.overall_score ?? 0) >= 70 ? "text-success" :
-                      (interview.overall_score ?? 0) >= 50 ? "text-warning" : "text-destructive"
-                    )}>
-                      {interview.overall_score ?? 0}%
-                    </span>
+                    {interview.overall_score === null || interview.overall_score === undefined ? (
+                      <span className="text-sm text-muted-foreground">Not scored</span>
+                    ) : (
+                      <span className={cn(
+                        "text-lg font-semibold",
+                        interview.overall_score >= 70 ? "text-success" :
+                        interview.overall_score >= 50 ? "text-warning" : "text-destructive"
+                      )}>
+                        {interview.overall_score}%
+                      </span>
+                    )}
                   </div>
                   {interview.recommendation && (
                     <div className="flex items-center justify-between">
@@ -527,17 +529,11 @@ export function CandidatePanel({
                 <ExternalLink className="h-8 w-8 text-muted-foreground" />
               </div>
               <h3 className="font-medium text-foreground mb-1">
-                Resume Preview
+                Resume preview not available yet
               </h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                Full document available for download
-                <span className="block text-xs text-muted-foreground/60 mt-1">
-                  (it&apos;s just Lorem Ipsum, but very professional Lorem Ipsum)
-                </span>
+              <p className="text-sm text-muted-foreground">
+                Uploaded resumes are stored, but viewing them in the dashboard is not built.
               </p>
-              <Button variant="outline" size="sm" className="hover:bg-primary/5 hover:border-primary/30">
-                Download Resume
-              </Button>
             </div>
             </TabsContent>
 
@@ -580,7 +576,9 @@ export function CandidatePanel({
                       AI Interview Completed
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Scored {interview.overall_score}% • {interview.recommendation?.replace("_", " ")}
+                      {interview.overall_score === null || interview.overall_score === undefined
+                        ? "Not scored"
+                        : `Scored ${interview.overall_score}%${interview.recommendation ? ` • ${interview.recommendation.replace("_", " ")}` : ""}`}
                     </p>
                     <p className="text-xs text-muted-foreground" title={formatFullDate(interview.completed_at)}>
                       {formatTimeAgo(interview.completed_at)}
@@ -649,10 +647,6 @@ export function CandidatePanel({
           {hasScheduledInterview ? 'Reschedule Interview' : 'Schedule Interview'}
         </Button>
         <div className="flex gap-2">
-          <Button variant="outline" className="flex-1 bg-transparent">
-            <Mail className="mr-2 h-4 w-4" />
-            Message
-          </Button>
           <Button 
             variant="outline" 
             className="flex-1 text-destructive hover:text-destructive hover:bg-destructive/10 bg-transparent"

@@ -8,11 +8,10 @@
  *   4. Score the candidate with OpenAI (budget-gated).
  *   5. Pre-generate interview questions in-process (budget-gated).
  *
- * Wave 1 cost-DoS BLOCKER fixes implemented here:
- *   - Removed the self-HTTP `fetch` to /api/candidates/[id]/pregenerate-
- *     questions. Question generation now happens via a direct in-process
- *     function call (`pregenerateQuestionsInline`), so the public route is
- *     no longer reachable from this code path.
+ * Cost and reliability properties:
+ *   - Question generation is a direct in-process call
+ *     (`pregenerateQuestionsInline`), not an HTTP fetch to the recruiter-only
+ *     /api/candidates/[id]/pregenerate-questions route.
  *   - Each external step is in its own try/catch + Sentry capture; one
  *     failure does not kill the rest of the pipeline.
  *   - Budget pre-flight (BudgetExceededError) downgrades the pipeline to
@@ -30,7 +29,6 @@ import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/lib/supabase/server";
 import {
   fetchGitHubProfile,
-  extractGitHubUsername,
   validateGitHubUser,
   scoreCandidate,
   fetchLinkedInProfile,
@@ -93,7 +91,8 @@ interface AggregatedProfile {
 
 /**
  * Pull together everything we know about a candidate from external sources +
- * their submitted resume/cover letter. Each external source is in its own
+ * their submitted resume/cover letter. The result is all untrusted text; it is
+ * delimited and flagged as data when it reaches the model (see lib/ai/untrusted.ts). Each external source is in its own
  * try/catch so a single 503 from GitHub doesn't take down the whole pipeline.
  */
 async function aggregateCandidateProfile(
@@ -135,7 +134,6 @@ async function aggregateCandidateProfile(
           : githubText;
       } else {
         // Non-existent username — note it but don't fail.
-        // eslint-disable-next-line no-console
         console.warn(
           `[lib/ai/scoring] GitHub URL did not resolve: ${candidate.github_url}`
         );

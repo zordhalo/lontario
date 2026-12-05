@@ -20,7 +20,7 @@ const evaluateAnswerSchema = z.object({
  * POST /api/ai/evaluate-answer
  * Evaluate a candidate's interview answer using AI. Requires recruiter session.
  *
- * NOTE for w3-ai-cost-controls: candidate-submitted answers are evaluated
+ * Candidate-submitted answers are evaluated
  * inside `/api/interviews/[id]/submit` (token-gated). This endpoint is for
  * recruiter-triggered re-evaluation only.
  */

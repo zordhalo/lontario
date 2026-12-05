@@ -79,7 +79,8 @@ export async function requireRecruiter(): Promise<RecruiterContext> {
     throw new ForbiddenError("Profile not found for authenticated user.");
   }
 
-  if (profile.role !== "recruiter" && profile.role !== "admin") {
+  // Matches the is_recruiter() RLS helper: exactly the recruiter role.
+  if (profile.role !== "recruiter") {
     throw new ForbiddenError();
   }
 

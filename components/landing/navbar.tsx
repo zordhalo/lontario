@@ -1,25 +1,21 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How it works" },
-  { href: "#testimonials", label: "Testimonials" },
   { href: "#transparency", label: "Transparency" },
 ];
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
-  const [logoClicks, setLogoClicks] = useState(0);
-  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Track scroll position and update active section
   useEffect(() => {
@@ -50,31 +46,6 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Easter egg: Click logo 5 times rapidly
-  const handleLogoClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    
-    setLogoClicks(prev => prev + 1);
-    
-    // Clear existing timeout
-    if (clickTimeoutRef.current) {
-      clearTimeout(clickTimeoutRef.current);
-    }
-    
-    // Reset after 2 seconds of no clicks
-    clickTimeoutRef.current = setTimeout(() => {
-      setLogoClicks(0);
-    }, 2000);
-    
-    // Trigger easter egg at 5 clicks
-    if (logoClicks + 1 >= 5) {
-      toast("Achievement unlocked: Logo Clicker", {
-        description: "This changes nothing. But we appreciate the enthusiasm.",
-      });
-      setLogoClicks(0);
-    }
-  };
-
   const handleNavClick = (href: string) => {
     setMobileMenuOpen(false);
     // Smooth scroll to section
@@ -89,8 +60,8 @@ export function Navbar() {
       <nav className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-8">
-            <button 
-              onClick={handleLogoClick}
+            <Link
+              href="/"
               className="flex items-center gap-2 hover:opacity-80 transition-opacity"
             >
               <Image
@@ -101,7 +72,7 @@ export function Navbar() {
                 className="rounded-lg"
               />
               <span className="font-semibold text-lg text-foreground">Lontario</span>
-            </button>
+            </Link>
             <div className="hidden md:flex items-center gap-1">
               {navLinks.map((link) => {
                 const isActive = activeSection === link.href.replace("#", "");

@@ -74,7 +74,7 @@ export default defineConfig({
                 // Zustand stores with fetch calls — tested via E2E
                 'lib/stores/**',
                 // Static data file — no logic to test
-                'lib/mock-data.ts',
+                'lib/normalize.ts',
             ],
         },
 

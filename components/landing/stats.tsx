@@ -1,26 +1,11 @@
 "use client";
 
+// Every number here is a count taken from the code (types/index.ts, app/api/ai).
 const stats = [
-  { 
-    value: "$0", 
-    label: "Funding raised", 
-    subtext: "Self-funded via ramen budget" 
-  },
-  { 
-    value: "1", 
-    label: "Engineers", 
-    subtext: "Doing product, ML, backend, frontend, DevOps, and marketing" 
-  },
-  { 
-    value: "250", 
-    label: "Vetted recruiters", 
-    subtext: "All in a JSON file, but very qualified" 
-  },
-  { 
-    value: "50", 
-    label: "Mock profiles", 
-    subtext: "Carefully crafted fictional candidates" 
-  },
+  { value: "9", label: "Pipeline stages", subtext: "From applied to hired, on a drag-and-drop Kanban board" },
+  { value: "6", label: "AI endpoints", subtext: "Parse, score, generate questions, evaluate, follow up, scrape" },
+  { value: "10", label: "Interview states", subtext: "Scheduled, in progress, completed, expired, and more" },
+  { value: "MIT", label: "Licensed", subtext: "Read it, fork it, run it yourself" },
 ];
 
 export function Stats() {

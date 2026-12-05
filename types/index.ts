@@ -1089,6 +1089,8 @@ export interface ScheduleInterviewResponse {
   interview_link: string;
   /** Number of questions generated/used */
   questions_generated: number;
+  /** Always false for now: invite emails are not sent; share `interview_link` manually */
+  invite_sent: boolean;
 }
 
 /**
@@ -1125,10 +1127,24 @@ export interface StartInterviewRequest {
  * Response from POST /api/interviews/:id/start
  * Contains all questions for the interview
  */
+/** Question fields safe to show an unauthenticated candidate (no rubric or AI scores). */
+export type PublicInterviewQuestion = Pick<
+  InterviewQuestion,
+  | "id"
+  | "question_text"
+  | "question_context"
+  | "category"
+  | "difficulty"
+  | "question_order"
+  | "estimated_time_minutes"
+  | "candidate_answer"
+  | "time_spent_seconds"
+>;
+
 export interface StartInterviewResponse {
   interview_id: string;
   /** All questions to answer */
-  questions: InterviewQuestion[];
+  questions: PublicInterviewQuestion[];
   /** Total expected duration in minutes */
   total_duration_minutes: number;
   /** When the interview session expires */

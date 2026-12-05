@@ -18,9 +18,8 @@ const parseResumeSchema = z.object({
  * POST /api/ai/parse-resume
  * Extract structured data from resume text using AI. Requires recruiter session.
  *
- * NOTE for w3-ai-cost-controls: public applicant resume parsing happens in
- * `/api/public/apply` (rate-limited and validated) — that flow does NOT
- * call this endpoint.
+ * Note: public applicant resume parsing happens in `/api/public/apply`
+ * (rate-limited and validated); that flow does not call this endpoint.
  */
 export async function POST(req: NextRequest) {
   try {

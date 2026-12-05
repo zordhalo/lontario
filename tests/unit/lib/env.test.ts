@@ -4,8 +4,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // dynamic imports so each test sees a fresh module load with controlled env.
 
 describe('env module flags', () => {
-    beforeEach(() => vi.resetModules());
-    afterEach(() => vi.unstubAllEnvs());
+    beforeEach(() => { vi.resetModules(); });
+    afterEach(() => { vi.unstubAllEnvs(); });
 
     it('isTest is true in test environment', async () => {
         vi.stubEnv('NODE_ENV', 'test');
@@ -23,8 +23,8 @@ describe('env module flags', () => {
 });
 
 describe('requireEnv', () => {
-    beforeEach(() => vi.resetModules());
-    afterEach(() => vi.unstubAllEnvs());
+    beforeEach(() => { vi.resetModules(); });
+    afterEach(() => { vi.unstubAllEnvs(); });
 
     it('returns the value when the env var is set', async () => {
         // PROXYCURL_API_KEY has no min(1) constraint — safe to set to any string
@@ -49,12 +49,34 @@ describe('requireEnv', () => {
 });
 
 describe('warnDisabledInProd', () => {
-    beforeEach(() => vi.resetModules());
-    afterEach(() => vi.unstubAllEnvs());
+    beforeEach(() => { vi.resetModules(); });
+    afterEach(() => { vi.unstubAllEnvs(); });
 
     it('does nothing in non-production environments', async () => {
         vi.stubEnv('NODE_ENV', 'test');
         const { warnDisabledInProd } = await import('@/lib/env');
         expect(() => warnDisabledInProd('my-feature', ['SOME_KEY'])).not.toThrow();
+    });
+});
+
+describe('resolveEmailFrom', () => {
+    beforeEach(() => { vi.resetModules(); });
+
+    it('falls back to the sandbox sender outside production', async () => {
+        const { resolveEmailFrom } = await import('@/lib/env');
+        expect(resolveEmailFrom(undefined, false)).toContain('@resend.dev');
+        expect(resolveEmailFrom('Me <me@example.com>', false)).toBe('Me <me@example.com>');
+    });
+
+    it('refuses a missing or @resend.dev sender in production', async () => {
+        const { resolveEmailFrom } = await import('@/lib/env');
+        expect(resolveEmailFrom(undefined, true)).toBeNull();
+        expect(resolveEmailFrom('Lontario <onboarding@resend.dev>', true)).toBeNull();
+        expect(resolveEmailFrom('onboarding@resend.dev', true)).toBeNull();
+    });
+
+    it('accepts a verified-domain sender in production', async () => {
+        const { resolveEmailFrom } = await import('@/lib/env');
+        expect(resolveEmailFrom('Lontario <jobs@example.com>', true)).toBe('Lontario <jobs@example.com>');
     });
 });

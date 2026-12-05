@@ -9,21 +9,45 @@ import type {
   ScoringCriteria,
 } from "@/types";
 
+// Each submission makes one AI call per answer (up to 20).
+export const maxDuration = 60;
+
+// Answers evaluated concurrently per batch.
+const EVALUATION_BATCH_SIZE = 5;
+
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+// Upper bound on time spent per question (2 hours).
+const MAX_TIME_SPENT_SECONDS = 7200;
+
 // Schema for single answer submission
 const SubmitAnswerSchema = z.object({
   question_id: z.string().uuid(),
-  answer: z.string().min(1, "Answer cannot be empty"),
-  time_spent_seconds: z.number().min(0),
+  answer: z.string().min(1, "Answer cannot be empty").max(5000),
+  time_spent_seconds: z.number().min(0).max(MAX_TIME_SPENT_SECONDS),
 });
 
 // Schema for full interview submission
 const SubmitInterviewSchema = z.object({
   token: z.string(),
-  answers: z.array(SubmitAnswerSchema).min(1),
+  answers: z
+    .array(SubmitAnswerSchema)
+    .min(1)
+    .max(20)
+    .refine(
+      (a) => new Set(a.map((x) => x.question_id)).size === a.length,
+      "Duplicate question_id in answers"
+    ),
+});
+
+// Schema for single-answer autosave (PATCH)
+const SaveAnswerSchema = z.object({
+  token: z.string().min(1),
+  question_id: z.string().uuid(),
+  answer: z.string().min(1).max(5000),
+  time_spent_seconds: z.number().min(0).max(MAX_TIME_SPENT_SECONDS).optional(),
 });
 
 /**
@@ -164,26 +188,69 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     // Create a map of questions for quick lookup
     const questionMap = new Map(questions.map((q) => [q.id, q]));
 
+    // Reject submissions that answer no known question (would average to NaN).
+    if (!answers.some((a) => questionMap.has(a.question_id))) {
+      return NextResponse.json(
+        {
+          error: "No answers match this interview's questions",
+          code: "VALIDATION_ERROR",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Claim the interview atomically before spending AI budget, so concurrent
+    // or repeated submissions cannot each trigger an evaluation.
+    const { data: claimed } = await supabase
+      .from("ai_interviews")
+      .update({ status: "completed" })
+      .eq("id", interviewId)
+      .in("status", ["in_progress", "scheduled", "ready"])
+      .select("id")
+      .maybeSingle();
+
+    if (!claimed) {
+      return NextResponse.json(
+        {
+          error: "Interview is already being submitted or completed",
+          code: "ALREADY_COMPLETED",
+        },
+        { status: 409 }
+      );
+    }
+
+    // Give the interview back to the candidate if anything below fails, so
+    // they can retry instead of being locked out of a half-processed submit.
+    const releaseClaim = async () => {
+      await supabase
+        .from("ai_interviews")
+        .update({ status: interview.status })
+        .eq("id", interviewId)
+        .eq("status", "completed");
+    };
+
     // Build job context for AI evaluation
     const jobContext = `${interview.jobs?.title || "Role"} (${interview.jobs?.level || ""}): ${interview.jobs?.description?.slice(0, 500) || ""}`;
     const candidateBackground = `${interview.candidates?.full_name || "Candidate"} - Skills: ${(interview.candidates?.extracted_skills || []).join(", ")}`;
 
-    // Process each answer
+    // Process each answer. A failed AI evaluation stores a null score and is
+    // excluded from the average rather than counted as a made-up number.
     const evaluationResults: Array<{
       question_id: string;
       score: number;
       feedback: string;
     }> = [];
 
-    for (const answer of answers) {
-      const question = questionMap.get(answer.question_id);
-      if (!question) {
-        console.warn(`Question not found: ${answer.question_id}`);
-        continue;
-      }
-
-      // Evaluate the answer using AI
-      let evaluation;
+    // Evaluate one answer and save it. Returns false if the save failed.
+    const processAnswer = async (
+      answer: (typeof answers)[number],
+      question: NonNullable<ReturnType<typeof questionMap.get>>
+    ): Promise<boolean> => {
+      let evaluation: {
+        score: number | null;
+        feedback: string;
+        breakdown: unknown;
+      };
       try {
         evaluation = await evaluateAnswer(
           {
@@ -200,22 +267,22 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           `Failed to evaluate answer for question ${answer.question_id}:`,
           aiError
         );
-        // Provide a default evaluation if AI fails
         evaluation = {
-          score: 5,
+          score: null,
           feedback: "Unable to evaluate - answer recorded",
           breakdown: [],
         };
       }
 
-      evaluationResults.push({
-        question_id: answer.question_id,
-        score: evaluation.score,
-        feedback: evaluation.feedback,
-      });
+      if (evaluation.score !== null) {
+        evaluationResults.push({
+          question_id: answer.question_id,
+          score: evaluation.score,
+          feedback: evaluation.feedback,
+        });
+      }
 
-      // Update the question with the answer and evaluation
-      await supabase
+      const { error: saveError } = await supabase
         .from("interview_questions")
         .update({
           candidate_answer: answer.answer,
@@ -225,32 +292,64 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           ai_feedback: evaluation.feedback,
           ai_evaluation_breakdown: evaluation.breakdown,
         })
-        .eq("id", answer.question_id);
+        .eq("id", answer.question_id)
+        .eq("interview_id", interviewId);
+
+      if (saveError) {
+        console.error("Failed to save evaluated answer:", saveError);
+        return false;
+      }
+      return true;
+    };
+
+    const known = answers.flatMap((answer) => {
+      const question = questionMap.get(answer.question_id);
+      if (!question) {
+        console.warn(`Question not found: ${answer.question_id}`);
+        return [];
+      }
+      return [{ answer, question }];
+    });
+
+    // Evaluate in concurrent batches to keep total time well under maxDuration.
+    for (let i = 0; i < known.length; i += EVALUATION_BATCH_SIZE) {
+      const batch = known.slice(i, i + EVALUATION_BATCH_SIZE);
+      // allSettled: an unexpected throw counts as a failed save, so the claim is still released.
+      const settled = await Promise.allSettled(
+        batch.map(({ answer, question }) => processAnswer(answer, question))
+      );
+      if (settled.some((r) => r.status === "rejected" || r.value === false)) {
+        await releaseClaim();
+        return NextResponse.json(
+          { error: "Failed to save interview results", code: "DATABASE_ERROR" },
+          { status: 500 }
+        );
+      }
     }
 
-    // Calculate overall score (average of all question scores, scaled to 100)
-    const totalScore = evaluationResults.reduce((sum, r) => sum + r.score, 0);
-    const averageScore = totalScore / evaluationResults.length;
-    const overallScore = Math.round(averageScore * 10); // Scale 0-10 to 0-100
+    // Batches finish in completion order; restore question order so the
+    // capped strengths/concerns lists are deterministic.
+    const order = new Map(known.map(({ answer }, i) => [answer.question_id, i]));
+    evaluationResults.sort(
+      (a, b) => (order.get(a.question_id) ?? 0) - (order.get(b.question_id) ?? 0)
+    );
 
-    // Determine recommendation based on score
-    let recommendation: InterviewRecommendation;
-    if (overallScore >= 85) {
-      recommendation = "strong_yes";
-    } else if (overallScore >= 70) {
-      recommendation = "yes";
-    } else if (overallScore >= 55) {
-      recommendation = "maybe";
-    } else if (overallScore >= 40) {
-      recommendation = "no";
-    } else {
-      recommendation = "strong_no";
+    // Overall score: average of the evaluated questions, scaled 0-10 -> 0-100.
+    // Null when no answer could be evaluated.
+    let overallScore: number | null = null;
+    let recommendation: InterviewRecommendation | null = null;
+    if (evaluationResults.length > 0) {
+      const total = evaluationResults.reduce((sum, r) => sum + r.score, 0);
+      overallScore = Math.round((total / evaluationResults.length) * 10);
+      if (overallScore >= 85) recommendation = "strong_yes";
+      else if (overallScore >= 70) recommendation = "yes";
+      else if (overallScore >= 55) recommendation = "maybe";
+      else if (overallScore >= 40) recommendation = "no";
+      else recommendation = "strong_no";
     }
 
-    // Generate summary of strengths and concerns
     const strengths: string[] = [];
     const concerns: string[] = [];
-
     for (const result of evaluationResults) {
       if (result.score >= 7) {
         strengths.push(result.feedback.split(".")[0] || "Strong performance");
@@ -259,24 +358,26 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       }
     }
 
-    // Generate AI summary
-    const aiSummary = `Candidate completed the interview with an overall score of ${overallScore}%. ${
-      strengths.length > 0
-        ? `Strengths include: ${strengths.slice(0, 3).join("; ")}.`
-        : ""
-    } ${
-      concerns.length > 0
-        ? `Areas for improvement: ${concerns.slice(0, 3).join("; ")}.`
-        : ""
-    }`;
+    const aiSummary =
+      overallScore === null
+        ? "Answers were recorded but could not be evaluated automatically."
+        : `Candidate completed the interview with an overall score of ${overallScore}%. ${
+            strengths.length > 0
+              ? `Strengths include: ${strengths.slice(0, 3).join("; ")}.`
+              : ""
+          } ${
+            concerns.length > 0
+              ? `Areas for improvement: ${concerns.slice(0, 3).join("; ")}.`
+              : ""
+          }`.trim();
 
-    // Update interview with final results
+    // Single final update: completion time, scores and recommendation together.
     const { error: updateError } = await supabase
       .from("ai_interviews")
       .update({
         status: "completed",
         completed_at: now.toISOString(),
-        questions_answered: answers.length,
+        questions_answered: evaluationResults.length,
         overall_score: overallScore,
         ai_summary: aiSummary,
         strengths: strengths.slice(0, 5),
@@ -288,11 +389,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (updateError) {
       console.error("Failed to complete interview:", updateError);
+      await releaseClaim();
       return NextResponse.json(
-        {
-          error: "Failed to save interview results",
-          code: "DATABASE_ERROR",
-        },
+        { error: "Failed to save interview results", code: "DATABASE_ERROR" },
         { status: 500 }
       );
     }
@@ -313,10 +412,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       metadata: {
         interview_id: interviewId,
         overall_score: overallScore,
-        questions_answered: answers.length,
+        questions_answered: evaluationResults.length,
         recommendation,
       },
-      notes: `Completed AI interview with score: ${overallScore}%`,
+      notes:
+        overallScore === null
+          ? "Completed AI interview; answers could not be evaluated"
+          : `Completed AI interview with score: ${overallScore}%`,
       is_internal: false,
     });
 
@@ -353,17 +455,18 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const body = await request.json();
 
-    const { token, question_id, answer, time_spent_seconds } = body;
-
-    if (!token || !question_id || !answer) {
+    const parsed = SaveAnswerSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
         {
-          error: "Missing required fields",
+          error: "Invalid request body",
           code: "VALIDATION_ERROR",
+          details: parsed.error.flatten(),
         },
         { status: 400 }
       );
     }
+    const { token, question_id, answer, time_spent_seconds } = parsed.data;
 
     // Admin client: candidate has no Supabase session; token is the auth.
     const supabase = createAdminClient();

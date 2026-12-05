@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useState } from "react";
-import { formatDistanceToNow, format, isPast, isFuture } from "date-fns";
+import { formatDistanceToNow, format, isPast } from "date-fns";
 import {
   Calendar,
   Clock,

@@ -38,7 +38,7 @@ const listJobsSchema = z.object({
  * GET /api/jobs
  * List jobs owned by the recruiter. Requires recruiter session.
  *
- * The public job board uses `/api/public/jobs`, owned by w3-public-api.
+ * The public job board uses `/api/public/jobs`.
  */
 export async function GET(req: NextRequest) {
   try {

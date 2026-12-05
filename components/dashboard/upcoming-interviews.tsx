@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { format, formatDistanceToNow, isToday, isTomorrow } from "date-fns";
+import Link from "next/link"
+import { format, isToday, isTomorrow } from "date-fns";
 import {
   Calendar,
   Clock,
   ExternalLink,
-  Loader2,
   MoreHorizontal,
   User,
 } from "lucide-react";
@@ -143,7 +143,7 @@ export function UpcomingInterviewsSection({
             </EmptyHeader>
             <EmptyContent>
               <Button asChild size="sm">
-                <a href="/dashboard/jobs">View Candidates</a>
+                <Link href="/dashboard/jobs">View Candidates</Link>
               </Button>
             </EmptyContent>
           </Empty>

@@ -31,13 +31,18 @@ const serverSchema = z.object({
   OPENAI_API_KEY: z.string().min(1).optional(),
   PROXYCURL_API_KEY: z.string().optional(),
   GITHUB_TOKEN: z.string().optional(),
+  // Daily AI spend ceiling in USD (see lib/ai/budget.ts). Default 25 when unset.
+  AI_BUDGET_DAILY_USD: z.string().optional(),
 
   // --- Email (optional; cron will skip if absent) ---
   RESEND_API_KEY: z.string().min(1).optional(),
-  EMAIL_FROM: z
-    .string()
-    .min(1)
-    .default("Lontario <hello@lontario.lol>"),
+  // Required in production (see resolveEmailFrom); senders refuse to send
+  // without a verified-domain address there.
+  EMAIL_FROM: z.string().min(1).optional(),
+  // Where new-application notifications go. Unset = notifications are skipped.
+  RECRUITER_NOTIFICATION_EMAIL: z.string().email().optional(),
+  // Optional Reply-To header on candidate-facing emails.
+  RESEND_REPLY_TO: z.string().email().optional(),
 
   // --- Rate limiting (optional in dev; required in prod for rate limiter) ---
   UPSTASH_REDIS_REST_URL: z.string().url().optional(),
@@ -51,7 +56,7 @@ const serverSchema = z.object({
   SENTRY_AUTH_TOKEN: z.string().optional(),
 
   // --- App URL ---
-  NEXT_PUBLIC_APP_URL: z.string().url().default("https://lontario.lol"),
+  NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
 
   // --- Runtime ---
   NODE_ENV: z
@@ -113,7 +118,6 @@ export function warnDisabledInProd(feature: string, missing: string[]): void {
   if (!isProd) return;
   const msg = `[lib/env] Feature "${feature}" disabled in production: missing ${missing.join(", ")}`;
   // Avoid a static `import` to dodge circular init with sentry.* configs.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let captured = false;
   try {
     // dynamic require so this file stays edge-safe
@@ -127,7 +131,24 @@ export function warnDisabledInProd(feature: string, missing: string[]): void {
     // Sentry not installed / not initialized — fall through to console.
   }
   if (!captured) {
-    // eslint-disable-next-line no-console
     console.error(msg);
   }
+}
+
+/** Resend's shared sandbox sender. Fine for local dev, never for production. */
+const DEV_EMAIL_FROM = "Lontario <onboarding@resend.dev>";
+
+/**
+ * Resolve the From address for outgoing mail. In production returns null when
+ * EMAIL_FROM is unset or is the shared @resend.dev sandbox sender; senders
+ * turn that into `{ ok: false, error: "email_from_unset" }`. Outside
+ * production, falls back to the sandbox sender.
+ */
+export function resolveEmailFrom(
+  from: string | undefined = env.EMAIL_FROM,
+  prod: boolean = isProd,
+): string | null {
+  if (!prod) return from ?? DEV_EMAIL_FROM;
+  if (!from || /@resend\.dev>?\s*$/i.test(from.trim())) return null;
+  return from;
 }

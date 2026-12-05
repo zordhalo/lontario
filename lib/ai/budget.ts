@@ -1,26 +1,21 @@
 /**
  * @fileoverview Daily AI spend ceiling
  *
- * Wave 1 cost-DoS fix [BLOCKER]: nothing in the codebase tracked aggregate
- * OpenAI / Proxycurl spend. A successful abuse run was bounded only by the
- * card's credit limit. This module gives the orchestrator a single chokepoint
- * to ask "are we still under today's budget?" before paying for an external
- * call, and a hook to record the actual spend afterward.
+ * Nothing else tracks aggregate OpenAI / Proxycurl spend, so without a ceiling
+ * an abuse run is bounded only by the card's credit limit. This module gives
+ * the orchestrator a single chokepoint to ask "are we still under today's
+ * budget?" before paying for an external call, and a hook to record the
+ * actual spend afterward.
  *
  * Storage:
  *   - Upstash Redis when configured (atomic `incrbyfloat` + 25h TTL).
- *   - In-process counter otherwise (dev only — does not survive function
- *     instances, which is fine because the dev box has no card attached).
+ *   - In-process counter otherwise (dev only; it does not survive function
+ *     instances).
  *
- * TODO(env): the daily ceiling should be a real env var. `lib/env.ts` is
- * owned by another agent this wave; for now the hardcoded default is 25 USD,
- * which a recruiter can raise by editing {@link DAILY_BUDGET_USD_DEFAULT}.
- * Once `AI_BUDGET_DAILY_USD` exists in the zod schema, read it here:
- *
- *   const ceiling = Number(process.env.AI_BUDGET_DAILY_USD ?? DAILY_BUDGET_USD_DEFAULT);
- *
- * `process.env` is read directly (and only as a fallback) so this module
- * stays import-time-safe even before the env var is added.
+ * The ceiling comes from the optional `AI_BUDGET_DAILY_USD` env var (declared
+ * in `lib/env.ts`) and defaults to {@link DAILY_BUDGET_USD_DEFAULT}. It is read
+ * from `process.env` at call time so it can be overridden without a restart
+ * of the module graph (and stubbed in tests).
  *
  * @module lib/ai/budget
  */
@@ -33,14 +28,11 @@ import { env } from "@/lib/env";
 // ============================================================
 
 /**
- * Hardcoded daily ceiling until `AI_BUDGET_DAILY_USD` lands in lib/env.ts.
- * Chosen to absorb ~50–200 legitimate applications/day at typical pricing
+ * Default daily ceiling in USD, used when `AI_BUDGET_DAILY_USD` is unset or
+ * invalid. Chosen to absorb ~50–200 legitimate applications/day at typical pricing
  * while keeping a single-IP attacker bounded.
  *
- * A recruiter can raise this by either:
- *  1. Editing this constant and redeploying, OR
- *  2. Setting `AI_BUDGET_DAILY_USD` in Vercel env (picked up via the
- *     process.env fallback below once the schema is updated).
+ * Raise it by setting `AI_BUDGET_DAILY_USD` in the deployment environment.
  */
 export const DAILY_BUDGET_USD_DEFAULT = 25;
 
@@ -191,7 +183,7 @@ export async function recordSpend(usd: number): Promise<void> {
   try {
     await getStore().add(todayKey(), usd, 25 * 60 * 60);
   } catch (err) {
-    // eslint-disable-next-line no-console
+     
     console.warn("[lib/ai/budget] recordSpend failed:", err);
   }
 }

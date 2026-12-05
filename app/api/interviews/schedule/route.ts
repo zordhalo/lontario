@@ -8,7 +8,6 @@ import {
   JobDescription,
   CandidateProfile,
   GeneratedQuestion,
-  PregeneratedQuestions,
 } from "@/types";
 
 /**
@@ -139,7 +138,6 @@ export async function POST(request: NextRequest) {
 
     if (pregeneratedQuestions && pregeneratedQuestions.questions?.length > 0) {
       // Use pre-generated questions - this is instant!
-      console.log(`Using pre-generated questions for candidate ${candidate_id}`);
       questionSet = {
         questions: pregeneratedQuestions.questions as GeneratedQuestion[],
         totalEstimatedTime: pregeneratedQuestions.total_estimated_time,
@@ -147,8 +145,6 @@ export async function POST(request: NextRequest) {
       usedPregeneratedId = pregeneratedQuestions.id;
     } else {
       // Fall back to generating questions on-demand (slower path)
-      console.log(`No pre-generated questions available, generating on-demand for candidate ${candidate_id}`);
-      
       // Prepare data for question generation
       const jobDescription: JobDescription = {
         title: job.title,
@@ -306,18 +302,15 @@ export async function POST(request: NextRequest) {
         .eq("id", candidate_id);
     }
 
-    // TODO: Send email notification if send_immediate_invite is true
-    // This will be implemented in the email-system todo
-    if (send_immediate_invite) {
-      console.log(
-        `[TODO] Send invite email to ${candidate.email} for interview at ${scheduled_at}`
-      );
-    }
+    // Email sending is not wired up for invites: the recruiter shares
+    // `interview_link` with the candidate. `invite_sent` reports that honestly,
+    // and `send_immediate_invite` is accepted but has no effect yet.
 
     const response: ScheduleInterviewResponse = {
       interview: interview,
       interview_link: interviewLink,
       questions_generated: questionSet.questions.length,
+      invite_sent: false,
     };
 
     return NextResponse.json(response, { status: 201 });

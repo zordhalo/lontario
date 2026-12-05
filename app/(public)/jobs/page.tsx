@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 export const metadata: Metadata = {
   title: "Open jobs | Lontario",
   description:
-    "Roles currently open. Apply with your GitHub and a resume — no recruiter screen, no hoops.",
+    "Roles currently open. Apply with your GitHub profile and a resume.",
 }
 
 // Always fetch fresh — jobs flip on/off and we don't want stale lists.
@@ -79,15 +79,15 @@ export default async function PublicJobsPage() {
           Open jobs
         </h1>
         <p className="text-sm text-muted-foreground sm:text-base">
-          Roles a human (one human) is actively reviewing. Apply with a GitHub
-          link and we&apos;ll take it from there.
+          Open roles. Apply with a GitHub link and a resume; your application
+          is scored by AI and reviewed by the recruiter.
         </p>
       </header>
 
       {error ? (
         <Card>
           <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            Couldn&apos;t load jobs right now. Refresh in a sec.
+            Couldn&apos;t load jobs right now. Please try again shortly.
           </CardContent>
         </Card>
       ) : jobs.length === 0 ? (
@@ -97,14 +97,7 @@ export default async function PublicJobsPage() {
               No openings right now.
             </p>
             <p className="text-sm text-muted-foreground">
-              Want a heads-up when something opens?{" "}
-              <Link
-                href="/#waitlist"
-                className="font-medium text-accent underline-offset-4 hover:underline"
-              >
-                Join the waitlist
-              </Link>
-              .
+              Check back later for new roles.
             </p>
           </CardContent>
         </Card>

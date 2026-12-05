@@ -1,0 +1,341 @@
+-- Migration: Base schema defensive assertions
+-- Date: 2026-05-04
+-- Description: Defensively re-asserts foreign keys, indexes, NOT NULL, length
+--              CHECKs, enum CHECKs, and uniqueness constraints that should
+--              always be present on the public schema. Assumes the DB exists
+--              (no CREATE TABLE here); every statement is idempotent so a
+--              second run is a no-op.
+--
+-- Covers: the profiles.id and jobs.created_by foreign keys (plus NOT NULL on
+-- created_by), indexes on candidates, jobs, candidate_activities and
+-- ai_interviews.access_token, a unique (job_id, lower(email)) index on
+-- candidates, foreign keys on child tables, NOT NULL on key user-supplied
+-- fields, length CHECKs, and stage/role/status enum CHECKs.
+--
+-- Intentionally deferred (out of scope for this defensive migration):
+--   - RLS policy changes (see 20260504000300_rls_singleuser.sql)
+--   - total_applicants / active_candidates counter trigger (deferred — needs
+--     a separate carefully-tested migration with backfill)
+--   - profile_id linkage on candidates (schema-shape change)
+--   - avatars storage policy fix (storage policy work)
+--   - pgTAP test conversion
+--
+-- Patterns:
+--   * Every FK/constraint uses DO $$ EXCEPTION WHEN duplicate_object THEN NULL.
+--   * Every index uses CREATE INDEX IF NOT EXISTS / CREATE UNIQUE INDEX IF NOT EXISTS.
+--   * NOT NULL uses SET NOT NULL inside a DO block that no-ops on already-set.
+--   * CHECK constraints use ADD CONSTRAINT IF NOT EXISTS style via DO blocks.
+
+BEGIN;
+
+-- ===========================================================================
+-- 1. Restore foreign keys
+-- ===========================================================================
+
+-- profiles.id -> auth.users.id (CASCADE on user delete)
+-- profiles.id FK to auth.users
+DO $$
+BEGIN
+  ALTER TABLE profiles
+    ADD CONSTRAINT profiles_id_fkey
+    FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+  WHEN invalid_foreign_key THEN
+    RAISE NOTICE 'profiles_id_fkey skipped: orphan rows present, run wipe migration first';
+END $$;
+
+-- jobs.created_by -> profiles.id (RESTRICT — recruiter cannot be deleted while jobs exist)
+-- jobs.created_by uses RESTRICT here (not SET NULL) so a recruiter with jobs cannot be deleted silently.
+DO $$
+BEGIN
+  ALTER TABLE jobs
+    ADD CONSTRAINT jobs_created_by_fkey
+    FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE RESTRICT;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+  WHEN invalid_foreign_key THEN
+    RAISE NOTICE 'jobs_created_by_fkey skipped: orphan rows present, run wipe migration first';
+END $$;
+
+-- ai_interviews.reviewed_by -> profiles.id (SET NULL so deleting a reviewer
+-- profile does not destroy the interview history).
+DO $$
+BEGIN
+  ALTER TABLE ai_interviews
+    ADD CONSTRAINT ai_interviews_reviewed_by_fkey
+    FOREIGN KEY (reviewed_by) REFERENCES profiles(id) ON DELETE SET NULL;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+  WHEN invalid_foreign_key THEN
+    RAISE NOTICE 'ai_interviews_reviewed_by_fkey skipped: orphan rows present';
+END $$;
+
+-- candidate_activities.performed_by -> profiles.id (SET NULL)
+DO $$
+BEGIN
+  IF to_regclass('public.candidate_activities') IS NOT NULL THEN
+    BEGIN
+      ALTER TABLE candidate_activities
+        ADD CONSTRAINT candidate_activities_performed_by_fkey
+        FOREIGN KEY (performed_by) REFERENCES profiles(id) ON DELETE SET NULL;
+    EXCEPTION
+      WHEN duplicate_object THEN NULL;
+      WHEN invalid_foreign_key THEN
+        RAISE NOTICE 'candidate_activities_performed_by_fkey skipped: orphan rows';
+    END;
+  END IF;
+END $$;
+
+-- Child-table FKs — defensive: only added if missing.
+-- candidates.job_id -> jobs.id ON DELETE CASCADE
+DO $$
+BEGIN
+  ALTER TABLE candidates
+    ADD CONSTRAINT candidates_job_id_fkey
+    FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+  WHEN invalid_foreign_key THEN
+    RAISE NOTICE 'candidates_job_id_fkey skipped: orphan rows present';
+END $$;
+
+-- ai_interviews.candidate_id -> candidates.id ON DELETE CASCADE
+DO $$
+BEGIN
+  ALTER TABLE ai_interviews
+    ADD CONSTRAINT ai_interviews_candidate_id_fkey
+    FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+  WHEN invalid_foreign_key THEN
+    RAISE NOTICE 'ai_interviews_candidate_id_fkey skipped: orphan rows present';
+END $$;
+
+-- ai_interviews.job_id -> jobs.id ON DELETE CASCADE
+DO $$
+BEGIN
+  ALTER TABLE ai_interviews
+    ADD CONSTRAINT ai_interviews_job_id_fkey
+    FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE;
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+  WHEN invalid_foreign_key THEN
+    RAISE NOTICE 'ai_interviews_job_id_fkey skipped: orphan rows present';
+END $$;
+
+-- interview_questions.interview_id -> ai_interviews.id ON DELETE CASCADE
+DO $$
+BEGIN
+  IF to_regclass('public.interview_questions') IS NOT NULL THEN
+    BEGIN
+      ALTER TABLE interview_questions
+        ADD CONSTRAINT interview_questions_interview_id_fkey
+        FOREIGN KEY (interview_id) REFERENCES ai_interviews(id) ON DELETE CASCADE;
+    EXCEPTION
+      WHEN duplicate_object THEN NULL;
+      WHEN invalid_foreign_key THEN
+        RAISE NOTICE 'interview_questions_interview_id_fkey skipped: orphan rows';
+    END;
+  END IF;
+END $$;
+
+-- candidate_activities.candidate_id -> candidates.id ON DELETE CASCADE
+DO $$
+BEGIN
+  IF to_regclass('public.candidate_activities') IS NOT NULL THEN
+    BEGIN
+      ALTER TABLE candidate_activities
+        ADD CONSTRAINT candidate_activities_candidate_id_fkey
+        FOREIGN KEY (candidate_id) REFERENCES candidates(id) ON DELETE CASCADE;
+    EXCEPTION
+      WHEN duplicate_object THEN NULL;
+      WHEN invalid_foreign_key THEN
+        RAISE NOTICE 'candidate_activities_candidate_id_fkey skipped: orphan rows';
+    END;
+  END IF;
+END $$;
+
+-- ===========================================================================
+-- 2. NOT NULL on key user-supplied fields
+-- ===========================================================================
+
+DO $$
+BEGIN
+  -- jobs.title
+  BEGIN ALTER TABLE jobs ALTER COLUMN title SET NOT NULL;
+  EXCEPTION WHEN others THEN RAISE NOTICE 'jobs.title SET NOT NULL skipped: %', SQLERRM;
+  END;
+
+  -- jobs.created_by (was dropped by 20260130000600_remove_profile_fk_for_mvp.sql)
+  BEGIN ALTER TABLE jobs ALTER COLUMN created_by SET NOT NULL;
+  EXCEPTION WHEN others THEN RAISE NOTICE 'jobs.created_by SET NOT NULL skipped: %', SQLERRM;
+  END;
+
+  -- candidates.email
+  BEGIN ALTER TABLE candidates ALTER COLUMN email SET NOT NULL;
+  EXCEPTION WHEN others THEN RAISE NOTICE 'candidates.email SET NOT NULL skipped: %', SQLERRM;
+  END;
+
+  -- candidates.full_name
+  BEGIN ALTER TABLE candidates ALTER COLUMN full_name SET NOT NULL;
+  EXCEPTION WHEN others THEN RAISE NOTICE 'candidates.full_name SET NOT NULL skipped: %', SQLERRM;
+  END;
+
+  -- candidates.job_id
+  BEGIN ALTER TABLE candidates ALTER COLUMN job_id SET NOT NULL;
+  EXCEPTION WHEN others THEN RAISE NOTICE 'candidates.job_id SET NOT NULL skipped: %', SQLERRM;
+  END;
+
+  -- ai_interviews.access_token
+  BEGIN ALTER TABLE ai_interviews ALTER COLUMN access_token SET NOT NULL;
+  EXCEPTION WHEN others THEN RAISE NOTICE 'ai_interviews.access_token SET NOT NULL skipped: %', SQLERRM;
+  END;
+END $$;
+
+-- ===========================================================================
+-- 3. Length / format CHECK constraints
+-- ===========================================================================
+
+DO $$
+BEGIN
+  BEGIN
+    ALTER TABLE jobs
+      ADD CONSTRAINT jobs_title_len_chk
+      CHECK (char_length(title) BETWEEN 1 AND 200);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_email_len_chk
+      CHECK (char_length(email) BETWEEN 3 AND 254);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_email_fmt_chk
+      CHECK (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_full_name_len_chk
+      CHECK (char_length(full_name) BETWEEN 1 AND 200);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_linkedin_url_len_chk
+      CHECK (linkedin_url IS NULL OR char_length(linkedin_url) <= 2048);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_github_url_len_chk
+      CHECK (github_url IS NULL OR char_length(github_url) <= 2048);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_resume_url_len_chk
+      CHECK (resume_url IS NULL OR char_length(resume_url) <= 2048);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_avatar_url_len_chk
+      CHECK (avatar_url IS NULL OR char_length(avatar_url) <= 2048);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+END $$;
+
+-- ===========================================================================
+-- 4. Enum-style CHECK constraints
+--    ai_interviews.status already has one (20260130000300_add_interview_scheduling.sql:37-49).
+--    candidates.question_generation_status already has one (pregenerated_questions migration).
+-- ===========================================================================
+
+DO $$
+BEGIN
+  -- jobs.status
+  BEGIN
+    ALTER TABLE jobs
+      ADD CONSTRAINT jobs_status_chk
+      CHECK (status IN ('draft', 'active', 'paused', 'closed', 'archived'));
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  -- jobs.level (typical seniority enums; types/index.ts source of truth)
+  BEGIN
+    ALTER TABLE jobs
+      ADD CONSTRAINT jobs_level_chk
+      CHECK (level IS NULL OR level IN (
+        'intern', 'entry', 'junior', 'mid', 'senior',
+        'lead', 'staff', 'principal', 'manager', 'director', 'executive'
+      ));
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+
+  -- candidates.stage
+  BEGIN
+    ALTER TABLE candidates
+      ADD CONSTRAINT candidates_stage_chk
+      CHECK (stage IN (
+        'applied', 'screening', 'interview', 'offer', 'hired', 'rejected', 'withdrawn'
+      ));
+  EXCEPTION WHEN duplicate_object THEN NULL;
+  END;
+END $$;
+
+-- ===========================================================================
+-- 5. Unique constraints / indexes
+-- ===========================================================================
+
+-- UNIQUE (job_id, lower(email)) on candidates — partial, excludes archived so a
+-- recruiter who archives a candidate can still receive a re-application.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_candidates_job_email_unique
+  ON candidates (job_id, lower(email))
+  WHERE is_archived = false;
+
+-- UNIQUE on ai_interviews.access_token
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_interviews_access_token
+  ON ai_interviews (access_token)
+  WHERE access_token IS NOT NULL;
+
+-- ===========================================================================
+-- 6. Performance indexes
+-- ===========================================================================
+
+CREATE INDEX IF NOT EXISTS idx_candidates_job_id
+  ON candidates (job_id);
+
+CREATE INDEX IF NOT EXISTS idx_candidates_email
+  ON candidates (lower(email));
+
+-- idx_jobs_is_archived already created by 20260130000400_add_job_archive.sql:5;
+-- repeat with IF NOT EXISTS for defensive freshness.
+CREATE INDEX IF NOT EXISTS idx_jobs_is_archived
+  ON jobs (is_archived);
+
+CREATE INDEX IF NOT EXISTS idx_jobs_status
+  ON jobs (status);
+
+DO $$
+BEGIN
+  IF to_regclass('public.candidate_activities') IS NOT NULL THEN
+    CREATE INDEX IF NOT EXISTS idx_activities_candidate_id
+      ON candidate_activities (candidate_id, created_at DESC);
+
+    CREATE INDEX IF NOT EXISTS idx_activities_performed_by
+      ON candidate_activities (performed_by);
+  END IF;
+END $$;
+
+COMMIT;

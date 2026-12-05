@@ -23,14 +23,20 @@ export default function PrivacyPage() {
         </p>
 
         <div className="mt-8 space-y-6 text-base text-foreground/90 leading-relaxed">
+          <p className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            Template text. Lontario is an open-source portfolio project, not a hosted service. If you
+            deploy your own copy, you are the operator and data controller, and you should adapt this
+            page to how you run it.
+          </p>
+
           <p>
-            Lontario is a small operation run by one person. This page explains, in plain English,
-            what we collect about you and what we do with it. If anything here is unclear, email{" "}
+            This page explains, in plain English,
+            what we collect about you and what we do with it. If anything here is unclear, open an issue on{" "}
             <a
-              href="mailto:brian@creatin.ca"
+              href="https://github.com/zordhalo/lontario/issues"
               className="text-accent hover:text-accent/80 underline underline-offset-4"
             >
-              brian@creatin.ca
+              the GitHub repository
             </a>{" "}
             and we&apos;ll sort it out.
           </p>
@@ -39,7 +45,7 @@ export default function PrivacyPage() {
             <h2 className="text-xl font-semibold text-foreground">What we collect</h2>
             <ul className="mt-3 list-disc pl-6 space-y-2">
               <li>
-                <strong>Email address</strong> — when you join the waitlist or apply to a job.
+                <strong>Email address</strong> — when you apply to a job.
               </li>
               <li>
                 <strong>Application details</strong> — name, contact info, resume/links, and
@@ -48,6 +54,10 @@ export default function PrivacyPage() {
               <li>
                 <strong>A hashed version of your IP address</strong> — used only for rate limiting
                 so people can&apos;t spam the forms. We don&apos;t store the raw IP.
+              </li>
+              <li>
+                <strong>AI processing</strong> — your resume text and application details are sent
+                to OpenAI to parse the resume, score the match, and generate interview questions.
               </li>
               <li>
                 <strong>Error telemetry</strong> — when something crashes, Sentry collects a stack
@@ -60,17 +70,18 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">Why we collect it</h2>
             <p className="mt-3">
-              To evaluate your job application, to email you back about the waitlist, and to keep
+              To evaluate your job application, and to keep
               the site from falling over. That&apos;s it. We do not sell your data, we don&apos;t
-              run ad trackers on this site, and we don&apos;t share what you submit with anyone
-              outside Lontario.
+              run ad trackers on this site. What you submit is stored in Supabase (database and file
+              storage), sent to OpenAI for the AI features above, and crash reports go to Sentry.
+              Nobody else receives it.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-foreground">How long we keep it</h2>
             <p className="mt-3">
-              Waitlist emails: until you ask us to remove them. Job applications: kept for as long
+              Job applications: kept for as long
               as the role is open, plus a reasonable window after, in case we want to revisit. Ask
               us to delete your data at any time and we will.
             </p>
@@ -79,14 +90,14 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">Deletion and questions</h2>
             <p className="mt-3">
-              Email{" "}
+              Open an issue on{" "}
               <a
-                href="mailto:brian@creatin.ca"
+                href="https://github.com/zordhalo/lontario/issues"
                 className="text-accent hover:text-accent/80 underline underline-offset-4"
               >
-                brian@creatin.ca
+                the GitHub repository
               </a>{" "}
-              from the address you signed up with and we&apos;ll remove your information within a
+              and tell us which address you used (do not post personal details publicly; ask for a private channel) and we&apos;ll remove your information within a
               few business days.
             </p>
           </section>

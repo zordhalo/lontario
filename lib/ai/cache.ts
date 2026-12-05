@@ -1,8 +1,8 @@
 /**
  * @fileoverview Shared cache for AI-pipeline external lookups
  *
- * Wave 1 cost-DoS fix: GitHub and Proxycurl lookups previously executed on
- * every applicant with no memoization. A spammer applying with the same
+ * Cost control: without memoization, GitHub and Proxycurl lookups would run
+ * on every applicant. A spammer applying with the same
  * `github.com/torvalds` URL 100 times burned 700 GitHub calls and (if a
  * Proxycurl key is set) $10+ in third-party spend. This module gives the
  * scoring orchestrator a read-through cache backed by:

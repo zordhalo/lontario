@@ -374,7 +374,7 @@ export default function CandidateInterviewClient({ token }: CandidateInterviewCl
 
             <div className="text-center text-sm text-muted-foreground">
               <p>You can start the interview 5 minutes before the scheduled time,</p>
-              <p>or start it now if you're ready.</p>
+              <p>or start it now if you&apos;re ready.</p>
               <p className="mt-2">Duration: ~{interviewData.duration_minutes} minutes</p>
             </div>
 
@@ -455,7 +455,7 @@ export default function CandidateInterviewClient({ token }: CandidateInterviewCl
               <ul className="list-disc list-inside space-y-1">
                 <li>Find a quiet place with stable internet</li>
                 <li>Your answers are automatically saved</li>
-                <li>You can take your time - there's no strict time limit per question</li>
+                <li>You can take your time - there&apos;s no strict time limit per question</li>
                 <li>Be specific and provide examples when possible</li>
               </ul>
             </div>
@@ -659,7 +659,7 @@ export default function CandidateInterviewClient({ token }: CandidateInterviewCl
               <ul className="text-muted-foreground space-y-1 text-left">
                 <li>Your answers will be evaluated by our AI</li>
                 <li>The recruiter will review your responses</li>
-                <li>You'll receive an email with updates</li>
+                <li>You&apos;ll receive an email with updates</li>
               </ul>
             </div>
           </CardContent>

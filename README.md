@@ -1,265 +1,89 @@
-# Lontario - AI Hiring Platform
+# Lontario
 
-[![MCP servers live](https://whobuildsagents.com/badge/advancelabs.dev.svg)](https://whobuildsagents.com/advancelabs.dev)
+An AI-assisted hiring tool for a single recruiter: post jobs, take applications, score candidates against the role with GPT-4o, run text-based AI interviews, and track everyone on a Kanban pipeline.
 
-Lontario is an AI-powered hiring platform that revolutionizes recruitment through intelligent automation. The platform enables recruiters to post jobs, receive AI-analyzed candidate applications, conduct automated text-based interviews, and make data-driven hiring decisions in minutes instead of hours.
+This is a portfolio project. It is not a hosted product, there is no live demo, and it has never been run by real recruiters at scale. You run your own copy against your own Supabase project and OpenAI key.
 
-## Features
+## What it does
 
-- **AI Resume Parsing** - Extract structured data from resumes using GPT-4o
-- **Smart Candidate Matching** - AI-powered scoring and ranking of candidates
-- **Automated Text Interviews** - Generate personalized interview questions with scoring rubrics
-- **Kanban Pipeline** - Visual drag-and-drop candidate management
-- **Profile Scraping** - Import candidate data from GitHub and LinkedIn
-- **Real-time Updates** - Live collaboration with Supabase Realtime
+- **Jobs and public applications.** Recruiters create jobs; candidates apply on a public page and upload a resume through a signed URL to a private bucket.
+- **Resume parsing and scoring.** `POST /api/ai/parse-resume` extracts structured data; `POST /api/ai/score-candidate` scores a candidate against a job with a structured-output (Zod) GPT-4o call. The prompt asks the model to weigh skills (40%), experience (30%), education (15%) and keywords (15%); the weights are prompt instructions, not enforced in code.
+- **Text interviews.** Generates 8 to 10 questions with scoring rubrics, gives the candidate a token link (no account needed), evaluates answers and produces a summary and recommendation for the recruiter.
+- **Profile import.** Pulls public GitHub profile data; LinkedIn lookup works only if you provide a Proxycurl key.
+- **Pipeline.** Drag-and-drop Kanban over the candidate stages.
+- **Guard rails.** An AI spend budget guard, response caching, rate limiting on public endpoints, and candidate-supplied text is delimited and marked as untrusted in prompts.
 
-## Tech Stack
+## Tech stack
 
-- **Frontend**: Next.js 16+ (App Router), React 19, TypeScript
-- **Styling**: Tailwind CSS, shadcn/ui components
-- **State**: TanStack Query (React Query), Zustand
-- **Backend**: Supabase (PostgreSQL, Auth, Storage)
-- **AI**: OpenAI GPT-4o with structured outputs (Zod)
-- **Deployment**: Vercel
+Next.js 16 (App Router, `proxy.ts`), React 19, TypeScript, Tailwind CSS and shadcn/ui, TanStack Query, Zustand, Supabase (Postgres, Auth, Storage), OpenAI GPT-4o, Vitest, Playwright.
 
-## Getting Started
+## Running it
 
-### Prerequisites
+Prerequisites: Node 20+, pnpm 10, a Supabase project, an OpenAI API key.
 
-- Node.js 18+
-- pnpm (recommended) or npm
-- Supabase account (for database and auth)
-- OpenAI API key (for AI features)
-
-### Installation
-
-1. Clone the repository:
 ```bash
-git clone <repository-url>
-cd lontario-YC
-```
-
-2. Install dependencies:
-```bash
-pnpm install
-```
-
-3. Copy the environment template:
-```bash
-cp .env.example .env.local
-```
-
-4. Configure environment variables in `.env.local`:
-```bash
-# Required
-NEXT_PUBLIC_SUPABASE_URL=https://xxxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...  # Publishable key from Supabase
-OPENAI_API_KEY=sk-...
-
-# Optional
-GITHUB_TOKEN=ghp_...        # For higher GitHub API rate limits
-PROXYCURL_API_KEY=...       # For LinkedIn profile fetching
-```
-
-5. Set up the database:
-   - Create a new Supabase project
-   - Run the SQL schema from the documentation
-   - Enable Row Level Security policies
-
-6. Start the development server:
-```bash
+pnpm install --frozen-lockfile
+cp .env.example .env.local   # then fill in the required values
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the application.
+### Database
 
-## Project Structure
+The schema is in `supabase/migrations/`. Apply the files in filename order to a fresh Supabase project (Supabase CLI, or paste them into the SQL editor).
 
-```
-lontario-YC/
-├── app/                     # Next.js App Router pages
-│   ├── (dashboard)/         # Dashboard layout and pages
-│   │   ├── interview/       # AI Interview Generator
-│   │   ├── jobs/            # Job listing and details
-│   │   └── page.tsx         # Dashboard home
-│   ├── api/                 # API routes
-│   │   ├── jobs/            # Job CRUD operations
-│   │   ├── candidates/      # Candidate management
-│   │   └── ai/              # AI endpoints
-│   └── layout.tsx           # Root layout
-├── components/              # React components
-│   ├── ui/                  # shadcn/ui components
-│   ├── interview/           # Interview generator components
-│   ├── jobs/                # Job-related components
-│   └── dashboard/           # Dashboard components
-├── hooks/                   # Custom React hooks
-│   ├── use-jobs.ts          # Job data fetching
-│   ├── use-candidates.ts    # Candidate management
-│   └── use-ai.ts            # AI operations
-├── lib/                     # Utilities and services
-│   ├── ai/                  # AI integrations
-│   │   ├── openai.ts        # OpenAI client
-│   │   ├── github.ts        # GitHub profile fetching
-│   │   └── linkedin.ts      # LinkedIn profile fetching
-│   ├── stores/              # Zustand state stores
-│   │   └── interview-store.ts
-│   ├── supabase/            # Supabase clients
-│   └── utils.ts             # Utility functions
-├── types/                   # TypeScript types
-│   └── index.ts             # All type definitions
-└── middleware.ts            # Auth middleware
+`00000000000000_base_schema.sql` is a reconstruction: the original tables were created by hand and never committed, so it was rebuilt from the TypeScript types and the later migrations. It applies cleanly with the rest of the folder on a scratch Postgres with a stub `auth` schema, but it was not compared against the original database. Read its header before trusting it.
+
+### First recruiter
+
+New sign-ups are always created as `candidate`; the role cannot be chosen at registration. After registering, promote yourself once in the Supabase SQL editor:
+
+```sql
+UPDATE public.profiles SET role = 'recruiter' WHERE email = 'you@example.com';
 ```
 
-## API Endpoints
+Without that, the dashboard has no data access. See [docs/SECURITY.md](docs/SECURITY.md).
 
-### Jobs
-- `GET /api/jobs` - List jobs
-- `POST /api/jobs` - Create job
-- `GET /api/jobs/[id]` - Get job details
-- `PUT /api/jobs/[id]` - Update job
-- `DELETE /api/jobs/[id]` - Delete job
+### Environment
 
-### Candidates
-- `GET /api/candidates?job_id=xxx` - List candidates for a job
-- `POST /api/candidates` - Create application
-- `GET /api/candidates/[id]` - Get candidate details
-- `PATCH /api/candidates/[id]` - Update candidate
-- `POST /api/candidates/[id]/move` - Move candidate to new stage
+See `.env.example`. Required: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`. Everything else is optional. For email in production you must set a verified-domain `EMAIL_FROM`; otherwise sends are refused. Application and interview emails are best-effort, and routes report when nothing was sent.
 
-### AI
-- `POST /api/ai/generate-questions` - Generate interview questions
-- `POST /api/ai/score-candidate` - Score candidate-job fit
-- `POST /api/ai/parse-resume` - Extract resume data
-- `POST /api/ai/evaluate-answer` - Evaluate interview answer
-- `POST /api/ai/follow-up` - Generate follow-up question
-- `POST /api/ai/scrape-profile` - Fetch GitHub/LinkedIn profile
+## Scripts
 
-## Demo Mode
-
-The application works in demo mode without Supabase configured, using mock data. This allows you to explore the UI and test AI features without setting up a database.
-
-To enable demo mode, simply don't configure the Supabase environment variables.
-
-## Development
-
-### Running Tests
 ```bash
-pnpm test
+pnpm dev            # dev server
+pnpm build          # production build
+pnpm lint           # eslint
+npx tsc --noEmit    # typecheck
+pnpm test           # unit tests (watch)
+pnpm test:coverage  # unit tests with coverage thresholds
 ```
 
-### Type Checking
-```bash
-pnpm tsc --noEmit
+CI (`.github/workflows/test.yml`) runs typecheck, lint and the unit tests with coverage. The Playwright end-to-end specs in `e2e/` are not run in CI because they need a live Supabase project; run `npx playwright install` once to fetch browsers, then run them locally with `pnpm test:e2e` against your own instance.
+
+## Layout
+
+```
+app/            routes: (auth), (dashboard), (public), (marketing), interview/[token], api/
+components/     UI by feature (ui/, jobs/, interview/, landing/, ...)
+lib/ai/         OpenAI calls, scoring, budget guard, cache, GitHub/LinkedIn fetchers
+lib/supabase/   server, admin and browser clients, auth helpers
+supabase/       migrations
+tests/, e2e/    unit/integration tests and Playwright specs
+proxy.ts        auth gate and security headers
 ```
 
-### Linting
-```bash
-pnpm lint
-```
+## Known limits
 
-### Building for Production
-```bash
-pnpm build
-```
-
-## Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes* | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes* | Supabase publishable key (client-side, RLS) |
-| `SUPABASE_SERVICE_ROLE_KEY` | No | Supabase secret key (admin operations) |
-| `OPENAI_API_KEY` | Yes | OpenAI API key for AI features |
-| `GITHUB_TOKEN` | No | GitHub token for higher rate limits |
-| `PROXYCURL_API_KEY` | No | Proxycurl API key for LinkedIn |
-
-*Not required for demo mode
-
-## AI Features
-
-### AI Interview Generator (`/interview`)
-
-A 3-step wizard for generating personalized interview questions:
-
-**Step 1: Job Details**
-- Enter job title, level, and description
-- Add required skills and nice-to-have skills
-- Minimum 100 character description required
-
-**Step 2: Candidate Profile**
-- Fetch profile from GitHub or LinkedIn URL
-- Or manually enter candidate information
-- Auto-extracts skills and experience from profiles
-
-**Step 3: Questions**
-- View 8-10 personalized questions
-- Filter by category (Technical, Behavioral, System Design, Problem Solving)
-- See difficulty breakdown and time estimates
-- Expandable scoring rubrics with evaluation criteria
-- Generate intelligent follow-up questions
-
-**Usage:**
-1. Navigate to `/interview` in the application
-2. Fill in the job description form
-3. Fetch or enter candidate profile
-4. Review generated questions with scoring rubrics
-5. Use follow-up generator for deeper probing
-
-### Interview Question Generation
-Generates 8-10 personalized interview questions based on:
-- Job requirements and level
-- Candidate's skills and experience
-- Projects and background
-
-Each question includes:
-- Category (technical, behavioral, etc.)
-- Difficulty level
-- Scoring rubric with evaluation criteria
-- Estimated time
-
-### Candidate Scoring
-Evaluates candidates on:
-- Skills match (40%)
-- Experience relevance (30%)
-- Education fit (15%)
-- Keyword alignment (15%)
-
-Returns:
-- Overall score (0-100)
-- Detailed breakdown
-- Strengths and concerns
-- Hiring recommendation
-
-### Resume Parsing
-Extracts structured data including:
-- Contact information
-- Skills and technologies
-- Work experience
-- Education history
-- Years of experience
-
-### Cost Estimates
-- **OpenAI GPT-4o**: ~$0.10-0.30 per question set generation
-- **GitHub API**: Free (60 req/hr without token, 5000 req/hr with token)
-- **Proxycurl (LinkedIn)**: ~$0.03 per profile lookup (optional)
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+- Single recruiter only; no teams or organizations.
+- PDF/DOCX text extraction is not built. Resumes can be uploaded and stored, but their text is not parsed.
+- Interview invites are not emailed. The recruiter shares the interview token link with the candidate. Only the reminder cron and application-received emails send mail.
+- The hosted version that once existed is gone. Nothing here is deployed.
+- Interview email sending and the cron reminders depend on a configured Resend account and were not exercised end to end here.
+- Background scoring after an application may run with a client that does not satisfy RLS; verify it against your own database before relying on it.
+- `lib/normalize.ts` holds the UI-side candidate and job types and the snake_case/camelCase normalizers; it contains no sample data.
 
 ## License
 
-This project is licensed under the MIT License.
+MIT, see [LICENSE](LICENSE).
 
-## Support
-
-For questions or issues, please open a GitHub issue or contact the development team.
-
-
----
-
-<sub>Built by <a href="https://advancelabs.dev"><strong>Advance Labs Inc.</strong></a> — a software studio shipping <a href="https://www.creatin.ca">Creatin</a>, <a href="https://www.cartrix.live">Cartrix</a>, and <a href="https://github.com/Advance-Labs/aeo-toolkit">AEO Toolkit</a>.</sub>
+Built by Lucas Krawczak ([Advance Labs](https://advancelabs.dev)).

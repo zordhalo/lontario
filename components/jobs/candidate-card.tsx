@@ -19,7 +19,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { AIScoreBadge } from "@/components/ai-score-badge"
-import type { Candidate } from "@/lib/mock-data"
+import type { Candidate } from "@/lib/normalize"
 
 interface CandidateCardProps {
   candidate: Candidate
@@ -198,9 +198,7 @@ export function CandidateCard({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>View Profile</DropdownMenuItem>
-              <DropdownMenuItem>Send Message</DropdownMenuItem>
-              <DropdownMenuItem>Download Resume</DropdownMenuItem>
+              <DropdownMenuItem onClick={onClick}>View Profile</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

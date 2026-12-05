@@ -7,13 +7,13 @@
  * - Years of experience from account age
  * - Avatar URL for display
  *
- * Wave 1 cost-DoS hardening:
+ * Cost and abuse hardening:
  *   - Every outbound call is wrapped in `cacheGet` (6h TTL) so a spammer
  *     re-applying with the same github_url does NOT re-spend GitHub quota.
  *   - `AbortSignal.timeout()` on every fetch — a slow github.com cannot pin
  *     a Vercel function open for the full maxDuration.
- *   - Caps language enrichment to the top 5 repos (was already 5 but is now
- *     a documented invariant tied to budget reasoning).
+ *   - Caps language enrichment to the top 5 repos (a documented invariant
+ *     tied to budget reasoning).
  *   - Reads `X-RateLimit-Remaining` and logs when the token bucket is low.
  *   - `validateGitHubUser()` is exposed for the public apply route to cheap-
  *     gate non-existent usernames before the full enrichment pipeline runs.
@@ -77,7 +77,7 @@ function checkRateLimit(headers: Record<string, unknown>): void {
   const remainingRaw = headers["x-ratelimit-remaining"];
   const remaining = typeof remainingRaw === "string" ? Number(remainingRaw) : NaN;
   if (Number.isFinite(remaining) && remaining < RATE_LIMIT_WARN_THRESHOLD) {
-    // eslint-disable-next-line no-console
+     
     console.warn(
       `[lib/ai/github] GitHub rate-limit low: ${remaining} remaining`
     );

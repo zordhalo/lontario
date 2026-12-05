@@ -15,7 +15,7 @@
  */
 
 import { Resend } from "resend";
-import { env } from "@/lib/env";
+import { env, resolveEmailFrom } from "@/lib/env";
 import {
   getInterviewScheduledTemplate,
   getInterviewReminderTemplate,
@@ -59,8 +59,6 @@ export function isEmailConfigured(): boolean {
   return Boolean(env.RESEND_API_KEY);
 }
 
-/** Default sender address - should be verified domain in Resend dashboard */
-const DEFAULT_FROM = env.EMAIL_FROM;
 
 // ============================================================
 // TYPE DEFINITIONS
@@ -107,12 +105,14 @@ export async function sendEmail({
   data,
 }: SendEmailOptions): Promise<SendEmailResult> {
   try {
+    const from = resolveEmailFrom();
+    if (!from) return { success: false, error: "email_from_unset" };
     const resend = getResendClient();
 
     const { subject, html, text } = getEmailContent(type, data);
 
     const result = await resend.emails.send({
-      from: DEFAULT_FROM,
+      from,
       to,
       subject,
       html,
@@ -218,7 +218,7 @@ function getEmailContent(
 }
 
 // ============================================================
-// PUBLIC FUNNEL EMAILS (apply + waitlist)
+// PUBLIC FUNNEL EMAILS (apply)
 // ============================================================
 // Re-exported from dedicated modules so callers can import everything email-
 // related from "@/lib/email" if they prefer. These modules use their own
@@ -231,12 +231,6 @@ export {
   type SendApplicationReceivedInput,
   type SendNewApplicationNotificationInput,
 } from "./applications";
-
-export {
-  sendWaitlistConfirmation,
-  type WaitlistSendResult,
-  type SendWaitlistConfirmationInput,
-} from "./waitlist";
 
 /**
  * Batch send emails (for reminders cron)

@@ -16,7 +16,7 @@ import {
   EmptyContent,
 } from "@/components/ui/empty"
 import { useJobs } from "@/hooks/use-jobs"
-import { normalizeJob, type StageCounts } from "@/lib/mock-data"
+import { normalizeJob, type StageCounts } from "@/lib/normalize"
 
 // Calculate pipeline progress from real stage data
 // Progress is calculated as a weighted average based on how far through the pipeline each applicant is

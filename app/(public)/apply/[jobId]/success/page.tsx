@@ -45,7 +45,7 @@ export default async function ApplySuccessPage({
               )}
             </p>
             <p className="text-xs text-muted-foreground">
-              A real human reviews every application. Give it a day or two.
+              The recruiter reviews every application.
             </p>
           </div>
           <div className="flex flex-col items-center justify-center gap-2 pt-2 sm:flex-row">

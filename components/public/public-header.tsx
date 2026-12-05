@@ -1,6 +1,5 @@
 import Link from "next/link"
 import Image from "next/image"
-import { Button } from "@/components/ui/button"
 
 export function PublicHeader() {
   return (
@@ -28,18 +27,6 @@ export function PublicHeader() {
             className="rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
           >
             Jobs
-          </Link>
-          <Link
-            href="/#waitlist"
-            className="hidden sm:inline-flex"
-          >
-            <Button
-              size="sm"
-              variant="outline"
-              className="rounded-full border-accent/40 text-foreground hover:border-accent hover:bg-accent/10 hover:text-accent"
-            >
-              Join the waitlist
-            </Button>
           </Link>
         </div>
       </nav>

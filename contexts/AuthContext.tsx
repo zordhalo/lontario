@@ -53,7 +53,6 @@ interface AuthContextValue extends AuthState {
     signUp: (
         email: string,
         password: string,
-        role?: UserRole,
         fullName?: string
     ) => Promise<{ needsEmailVerification: boolean }>;
     /** Sign in with OAuth provider */
@@ -208,7 +207,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         async (
             email: string,
             password: string,
-            role?: UserRole,
             fullName?: string
         ) => {
             setState((prev) => ({ ...prev, isLoading: true }));
@@ -216,7 +214,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
                 const result = await authSignUp({
                     email,
                     password,
-                    role,
                     fullName,
                 });
 

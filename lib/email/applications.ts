@@ -19,7 +19,7 @@
  */
 
 import { Resend } from "resend";
-import { env } from "@/lib/env";
+import { env, resolveEmailFrom } from "@/lib/env";
 import { getApplicationReceivedTemplate } from "./templates/application-received";
 import { getNewApplicationNotificationTemplate } from "./templates/new-application-notification";
 
@@ -49,14 +49,14 @@ function getClient(): Resend {
   return resendClient;
 }
 
-/** Recruiter inbox for new-application notifications. */
-function recruiterInbox(): string {
-  return process.env.RECRUITER_NOTIFICATION_EMAIL ?? "brian@creatin.ca";
+/** Recruiter inbox for new-application notifications (unset = skip). */
+function recruiterInbox(): string | undefined {
+  return env.RECRUITER_NOTIFICATION_EMAIL;
 }
 
-/** Reply-to header for candidate-facing emails. */
-function replyTo(): string {
-  return process.env.RESEND_REPLY_TO ?? "brian@creatin.ca";
+/** Reply-to header for candidate-facing emails (optional). */
+function replyTo(): string | undefined {
+  return env.RESEND_REPLY_TO;
 }
 
 /**
@@ -137,6 +137,9 @@ export async function sendApplicationReceivedEmail(
     return { ok: false, error: "email_disabled" };
   }
 
+  const from = resolveEmailFrom();
+  if (!from) return { ok: false, error: "email_from_unset" };
+
   const { subject, html, text } = getApplicationReceivedTemplate({
     fullName: input.fullName,
     jobTitle: input.jobTitle,
@@ -145,7 +148,7 @@ export async function sendApplicationReceivedEmail(
   const client = getClient();
   const result = await sendWithTimeout(() =>
     client.emails.send({
-      from: env.EMAIL_FROM,
+      from,
       to: input.to,
       replyTo: replyTo(),
       subject,
@@ -196,6 +199,14 @@ export async function sendNewApplicationNotification(
     return { ok: false, error: "email_disabled" };
   }
 
+  const inbox = recruiterInbox();
+  if (!inbox) {
+    return { ok: false, error: "recruiter_inbox_unset" };
+  }
+
+  const from = resolveEmailFrom();
+  if (!from) return { ok: false, error: "email_from_unset" };
+
   const { subject, html, text } = getNewApplicationNotificationTemplate({
     fullName: input.fullName,
     email: input.email,
@@ -209,8 +220,8 @@ export async function sendNewApplicationNotification(
   const client = getClient();
   const result = await sendWithTimeout(() =>
     client.emails.send({
-      from: env.EMAIL_FROM,
-      to: recruiterInbox(),
+      from,
+      to: inbox,
       replyTo: input.email,
       subject,
       html,

@@ -6,32 +6,27 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Home, Search, Github } from "lucide-react";
 import { useState, useEffect } from "react";
 
-const funnyMessages = [
-  "This page doesn't exist. Much like our customer base.",
-  "404: Page not found. Our AI couldn't locate it either.",
-  "You've reached the void. It's nice here, but empty.",
-  "This page was rejected in the screening phase.",
-  "Our algorithm determined this page has a 0% match score.",
-  "Page not found. It probably ghosted us.",
-  "Error: Page failed the technical interview.",
-  "This URL has been archived. Permanently.",
+const messages = [
+  "This page doesn't exist.",
+  "404: Page not found.",
+  "Nothing here. Try one of the links below.",
 ];
 
 const suggestions = [
   { label: "Browse job listings", href: "/jobs", icon: Search },
   { label: "View the dashboard", href: "/dashboard", icon: Home },
-  { label: "Check the source code", href: "https://github.com/zordhalo/lontario-YC", icon: Github },
+  { label: "Check the source code", href: "https://github.com/zordhalo/lontario", icon: Github },
 ];
 
 export default function NotFound() {
-  const [message, setMessage] = useState(funnyMessages[0]);
+  const [message, setMessage] = useState(messages[0]);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     // Pick a random message on mount
-    const randomIndex = Math.floor(Math.random() * funnyMessages.length);
-    setMessage(funnyMessages[randomIndex]);
+    const randomIndex = Math.floor(Math.random() * messages.length);
+    setMessage(messages[randomIndex]);
   }, []);
 
   return (
@@ -112,7 +107,7 @@ export default function NotFound() {
 
         {/* Footer note */}
         <p className="mt-12 text-xs text-muted-foreground/50">
-          If you think this is an error, it probably is. We're still in development.
+          If you followed a link here, it may be out of date.
         </p>
       </div>
     </div>

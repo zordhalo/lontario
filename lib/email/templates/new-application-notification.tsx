@@ -12,6 +12,7 @@
  * @module lib/email/templates/new-application-notification
  */
 
+import { env } from "@/lib/env";
 import type { RenderedEmail } from "./application-received";
 
 export interface NewApplicationNotificationData {
@@ -23,7 +24,7 @@ export interface NewApplicationNotificationData {
   githubUrl?: string | null;
   /** Optional candidate id (for audit / linkability). */
   candidateId?: string;
-  /** Public app URL — defaults to https://lontario.lol. */
+  /** Public app URL. Defaults to NEXT_PUBLIC_APP_URL. */
   appUrl?: string;
 }
 
@@ -46,7 +47,7 @@ export function getNewApplicationNotificationTemplate(
   const name = escapeHtml(data.fullName);
   const email = escapeHtml(data.email);
   const job = escapeHtml(data.jobTitle);
-  const appUrl = (data.appUrl ?? "https://lontario.lol").replace(/\/$/, "");
+  const appUrl = (data.appUrl ?? env.NEXT_PUBLIC_APP_URL).replace(/\/$/, "");
   const dashboardUrl = `${appUrl}/dashboard/jobs/${encodeURIComponent(data.jobId)}`;
 
   const subject = `New application from ${data.fullName} — ${data.jobTitle}`;
@@ -108,7 +109,7 @@ export function getNewApplicationNotificationTemplate(
           <tr>
             <td style="padding:0 32px 32px 32px;">
               <hr style="border:none;border-top:1px solid #e4e4e7;margin:0 0 16px 0;" />
-              <p style="margin:0;font-size:12px;line-height:1.5;color:#71717a;">Sent from lontario.lol</p>
+              <p style="margin:0;font-size:12px;line-height:1.5;color:#71717a;">Sent from Lontario</p>
             </td>
           </tr>
         </table>
@@ -125,7 +126,7 @@ export function getNewApplicationNotificationTemplate(
   ];
   if (data.githubUrl) textLines.push(`GitHub:  ${data.githubUrl}`);
   if (data.candidateId) textLines.push(`Candidate ID: ${data.candidateId}`);
-  textLines.push("", `View in dashboard: ${dashboardUrl}`, "", "Sent from lontario.lol", "");
+  textLines.push("", `View in dashboard: ${dashboardUrl}`, "", "Sent from Lontario", "");
 
   return { subject, html, text: textLines.join("\n") };
 }

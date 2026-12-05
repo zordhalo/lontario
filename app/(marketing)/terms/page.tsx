@@ -23,6 +23,12 @@ export default function TermsPage() {
         </p>
 
         <div className="mt-8 space-y-6 text-base text-foreground/90 leading-relaxed">
+          <p className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            Template text. Lontario is an open-source portfolio project, not a hosted service. If you
+            deploy your own copy, you are the operator and data controller, and you should adapt this
+            page to how you run it.
+          </p>
+
           <p>
             By using Lontario, you agree to the short list of rules below. If you don&apos;t,
             don&apos;t use the site.
@@ -31,7 +37,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">What you can do</h2>
             <p className="mt-3">
-              You can browse open roles, apply to any of them, and join the waitlist. The
+              You can browse open roles, and apply to any of them. The
               information you submit is used to evaluate your application and to contact you about
               it. See the{" "}
               <Link
@@ -73,12 +79,12 @@ export default function TermsPage() {
           <section>
             <h2 className="text-xl font-semibold text-foreground">Contact</h2>
             <p className="mt-3">
-              Questions, complaints, or notices:{" "}
+              Questions, complaints, or notices: open an issue on{" "}
               <a
-                href="mailto:brian@creatin.ca"
+                href="https://github.com/zordhalo/lontario/issues"
                 className="text-accent hover:text-accent/80 underline underline-offset-4"
               >
-                brian@creatin.ca
+                the GitHub repository
               </a>
               .
             </p>

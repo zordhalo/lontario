@@ -22,7 +22,6 @@ export interface SignUpData {
   email: string;
   password: string;
   fullName?: string;
-  role?: UserRole;
 }
 
 export interface SignInData {
@@ -80,8 +79,8 @@ export function hasMinimumRole(
 /**
  * Sign up a new user with email and password
  *
- * User metadata (fullName, role) is stored in Supabase Auth
- * and used by the trigger to create the profile
+ * Only fullName is sent as metadata. The role is never client-supplied: the
+ * handle_new_user() trigger always creates new profiles as 'candidate'.
  */
 export async function signUp(data: SignUpData) {
   const supabase = createClient();
@@ -92,7 +91,6 @@ export async function signUp(data: SignUpData) {
     options: {
       data: {
         full_name: data.fullName ?? "",
-        role: data.role ?? "candidate",
       },
       emailRedirectTo: `${getBaseUrl()}/auth/callback`,
     },

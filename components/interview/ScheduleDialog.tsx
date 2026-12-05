@@ -126,7 +126,7 @@ export function ScheduleDialog({
           job_id: jobId,
           scheduled_at: scheduledDate.toISOString(),
           duration_minutes: parseInt(duration),
-          send_immediate_invite: true,
+          send_immediate_invite: false,
           custom_message: customMessage || undefined,
           candidate_timezone: timezone,
         }),
@@ -280,7 +280,7 @@ export function ScheduleDialog({
             </Label>
             <Textarea
               id="custom-message"
-              placeholder="Add a personal message to include in the interview invitation email..."
+              placeholder="Optional note stored with the interview. Invite emails are not sent yet, so share the interview link with the candidate yourself."
               value={customMessage}
               onChange={(e) => setCustomMessage(e.target.value)}
               rows={3}

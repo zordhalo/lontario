@@ -4,7 +4,7 @@
  * Fetches LinkedIn profiles using Proxycurl to extract name, bio, skills, and
  * work history.
  *
- * Wave 1 cost-DoS hardening:
+ * Cost and abuse hardening:
  *   - When `PROXYCURL_API_KEY` is unset, `fetchLinkedInProfile` returns
  *     `null` cleanly instead of throwing. Scoring degrades gracefully.
  *   - Every successful lookup is cached for 7 days — Proxycurl is the most
@@ -133,13 +133,13 @@ async function fetchLinkedInProfileUncached(
         return null;
       }
       // Auth / rate-limit / network: log and return null so scoring continues.
-      // eslint-disable-next-line no-console
+       
       console.warn(
         `[lib/ai/linkedin] Proxycurl fetch failed (${error.response?.status ?? "network"}): ${error.message}`
       );
       return null;
     }
-    // eslint-disable-next-line no-console
+     
     console.warn("[lib/ai/linkedin] Proxycurl fetch failed:", error);
     return null;
   } finally {
