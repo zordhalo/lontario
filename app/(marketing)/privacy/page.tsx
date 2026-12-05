@@ -23,8 +23,14 @@ export default function PrivacyPage() {
         </p>
 
         <div className="mt-8 space-y-6 text-base text-foreground/90 leading-relaxed">
+          <p className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            Template text. Lontario is an open-source portfolio project, not a hosted service. If you
+            deploy your own copy, you are the operator and data controller, and you should adapt this
+            page to how you run it.
+          </p>
+
           <p>
-            Lontario is a small operation run by one person. This page explains, in plain English,
+            This page explains, in plain English,
             what we collect about you and what we do with it. If anything here is unclear, open an issue on{" "}
             <a
               href="https://github.com/zordhalo/lontario/issues"
@@ -50,6 +56,10 @@ export default function PrivacyPage() {
                 so people can&apos;t spam the forms. We don&apos;t store the raw IP.
               </li>
               <li>
+                <strong>AI processing</strong> — your resume text and application details are sent
+                to OpenAI to parse the resume, score the match, and generate interview questions.
+              </li>
+              <li>
                 <strong>Error telemetry</strong> — when something crashes, Sentry collects a stack
                 trace and basic request metadata so we can fix it. We do not send your form
                 contents to Sentry on purpose.
@@ -62,8 +72,9 @@ export default function PrivacyPage() {
             <p className="mt-3">
               To evaluate your job application, and to keep
               the site from falling over. That&apos;s it. We do not sell your data, we don&apos;t
-              run ad trackers on this site, and we don&apos;t share what you submit with anyone
-              outside Lontario.
+              run ad trackers on this site. What you submit is stored in Supabase (database and file
+              storage), sent to OpenAI for the AI features above, and crash reports go to Sentry.
+              Nobody else receives it.
             </p>
           </section>
 

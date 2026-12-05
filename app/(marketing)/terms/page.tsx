@@ -23,6 +23,12 @@ export default function TermsPage() {
         </p>
 
         <div className="mt-8 space-y-6 text-base text-foreground/90 leading-relaxed">
+          <p className="rounded-md border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            Template text. Lontario is an open-source portfolio project, not a hosted service. If you
+            deploy your own copy, you are the operator and data controller, and you should adapt this
+            page to how you run it.
+          </p>
+
           <p>
             By using Lontario, you agree to the short list of rules below. If you don&apos;t,
             don&apos;t use the site.
